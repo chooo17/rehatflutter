@@ -1,0 +1,75 @@
+import '../../../shared/models/order_model.dart';
+
+/// Isi satu stiker cup (printer label Niimbot B3S, 50×30mm).
+///
+/// Satu stiker = SATU cup: pesanan 3× Kopi Susu menghasilkan 3 stiker, supaya
+/// barista bisa menempel satu per cup tanpa menulis tangan.
+class CupLabel {
+  const CupLabel({
+    required this.queue,
+    required this.orderType,
+    required this.menu,
+    required this.options,
+    required this.customer,
+    required this.index,
+    required this.total,
+  });
+
+  /// Nomor antrian (kosong bila belum dibayar).
+  final String queue;
+
+  /// Label tipe pesanan, mis. "Dine-in" / "Bawa Pulang".
+  final String orderType;
+  final String menu;
+
+  /// Ringkasan opsi, mis. "Reguler · Dingin · Gula 50%". Bisa kosong.
+  final String options;
+
+  /// Nama pelanggan (+ nomor meja bila ada).
+  final String customer;
+
+  /// Urutan cup dalam pesanan (1-based) & jumlah cup seluruhnya.
+  final int index;
+  final int total;
+
+  /// Baris teks stiker, dari atas ke bawah. Baris opsi dibuang bila kosong.
+  List<String> get lines => [
+        queue.isEmpty ? orderType : '#$queue · $orderType',
+        menu,
+        if (options.isNotEmpty) options,
+        '$customer · $index/$total',
+      ];
+}
+
+/// Jumlah stiker maksimum per pesanan — pengaman agar salah input kuantitas
+/// (mis. 100) tidak menghabiskan satu rol stiker.
+const int maxCupLabelsPerOrder = 30;
+
+/// Pecah pesanan menjadi stiker per cup (urut sesuai item pesanan).
+/// Dibatasi [maxCupLabelsPerOrder].
+List<CupLabel> buildCupLabels(OrderModel order) {
+  final cups = order.items.fold<int>(
+      0, (sum, i) => sum + (i.quantity > 0 ? i.quantity : 0));
+  final total = cups > maxCupLabelsPerOrder ? maxCupLabelsPerOrder : cups;
+  var customer = order.customerName.trim().isEmpty
+      ? 'Pelanggan'
+      : order.customerName.trim();
+  if (order.tableNumber != null) customer = '$customer (Meja ${order.tableNumber})';
+
+  final labels = <CupLabel>[];
+  for (final item in order.items) {
+    for (var q = 0; q < item.quantity; q++) {
+      if (labels.length >= total) return labels;
+      labels.add(CupLabel(
+        queue: order.queueNumber,
+        orderType: order.orderType.label,
+        menu: item.name,
+        options: item.customizationSummary,
+        customer: customer,
+        index: labels.length + 1,
+        total: total,
+      ));
+    }
+  }
+  return labels;
+}
