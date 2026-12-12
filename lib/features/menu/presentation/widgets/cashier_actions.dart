@@ -10,7 +10,7 @@ import '../../../../shared/models/order_model.dart';
 import '../../../../shared/widgets/neu.dart';
 import '../../../order/application/checkout_controller.dart';
 import '../../../order/data/order_repository.dart';
-import '../../../printer/application/printer_controller.dart';
+import '../../../printer/application/auto_print.dart';
 import '../../application/cart_controller.dart';
 import '../../application/cashier_controller.dart';
 
@@ -84,11 +84,11 @@ class _CashierActionsState extends ConsumerState<CashierActions> {
   /// Auto-cetak struk (best-effort). Ambil detail pesanan lalu cetak; diam
   /// bila printer belum siap (admin bisa cetak manual dari detail pesanan).
   Future<void> _autoPrint(String orderId) async {
-    if (!ref.read(printerControllerProvider).supported) return;
+    if (!anyPrinterSupported(ref)) return;
     try {
       final order =
           await ref.read(orderRepositoryProvider).fetchDetailAdmin(orderId);
-      await ref.read(printerControllerProvider.notifier).autoPrintOnce(order);
+      await autoPrintPaidOrder(ref, order);
     } catch (_) {}
   }
 

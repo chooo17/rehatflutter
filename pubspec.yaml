@@ -56,12 +56,13 @@ dependencies:
   # mobile (conditional import) agar build web tidak terpengaruh.
   print_bluetooth_thermal: ^1.1.1
   esc_pos_utils_plus: ^2.0.4
-  permission_handler: ^11.3.1
+  permission_handler: ^13.0.2
   # Resize logo struk (pure Dart, aman utk web) sebelum dicetak.
   image: ^4.0.0
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
   geolocator: ^14.0.2
+  niimbot_print: ^0.3.2
 
 dev_dependencies:
   flutter_test:

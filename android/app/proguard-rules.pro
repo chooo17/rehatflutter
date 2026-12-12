@@ -18,6 +18,24 @@
 -keep class com.example.print_bluetooth_thermal.** { *; }
 -dontwarn com.example.print_bluetooth_thermal.**
 
+# --- Printer label Niimbot (niimbot_print + SDK resmi Niimbot) ---
+# SDK vendor memakai JNI & refleksi; plugin 0.3.2 belum membawa consumer rules.
+# Tanpa ini build rilis (minify + obfuscate) bisa crash saat menyambung/mencetak.
+-keep class com.zh4dev.niimbot_print.** { *; }
+-keep class com.gengcon.** { *; }
+-keep class com.niimbot.** { *; }
+-keep class com.dothantech.** { *; }
+-keep class com.snbc.** { *; }
+-keep class zpSDK.** { *; }
+-keep class image.** { *; }
+-dontwarn com.zh4dev.niimbot_print.**
+-dontwarn com.gengcon.**
+-dontwarn com.niimbot.**
+-dontwarn com.dothantech.**
+-dontwarn com.snbc.**
+-dontwarn zpSDK.**
+-dontwarn image.**
+
 # --- flutter_secure_storage (EncryptedSharedPreferences) ---
 -keep class androidx.security.crypto.** { *; }
 -dontwarn androidx.security.crypto.**

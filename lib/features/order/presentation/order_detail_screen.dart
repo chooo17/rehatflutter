@@ -12,7 +12,10 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/models/order_model.dart';
 import '../../../shared/widgets/neu.dart';
+import '../../printer/application/auto_print.dart';
+import '../../printer/application/label_printer_controller.dart';
 import '../../printer/application/printer_controller.dart';
+import '../../printer/data/cup_label.dart';
 import '../../../shared/widgets/qris_payment_card.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../review/presentation/review_sheet.dart';
@@ -383,9 +386,7 @@ class _AdminStatusControlsState extends ConsumerState<_AdminStatusControls> {
           final fresh = await ref
               .read(orderRepositoryProvider)
               .fetchDetailAdmin(widget.order.id);
-          await ref
-              .read(printerControllerProvider.notifier)
-              .autoPrintOnce(fresh);
+          await autoPrintPaidOrder(ref, fresh);
         } catch (_) {}
       }
       messenger
@@ -522,6 +523,28 @@ class _AdminStatusControlsState extends ConsumerState<_AdminStatusControls> {
               : 'Gagal mencetak. Sambungkan printer di Profil → Printer & Struk.')));
   }
 
+  Future<void> _printLabels() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final cups = buildCupLabels(widget.order).length;
+    final printed = await ref
+        .read(labelPrinterControllerProvider.notifier)
+        .printOrder(widget.order);
+    if (!mounted) return;
+    final String msg;
+    if (cups == 0) {
+      msg = 'Pesanan ini tak punya item untuk dicetak.';
+    } else if (printed == cups) {
+      msg = '$printed stiker dicetak.';
+    } else if (printed > 0) {
+      msg = 'Hanya $printed dari $cups stiker tercetak. Cek kertas/printer label.';
+    } else {
+      msg = 'Gagal mencetak label. Sambungkan printer label di Profil → Printer & Struk.';
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   /// Tampilkan QRIS pesanan (mis. pelanggan mau scan lagi) di bottom sheet.
   void _showQris() {
     showModalBottomSheet<void>(
@@ -600,6 +623,25 @@ class _AdminStatusControlsState extends ConsumerState<_AdminStatusControls> {
                     : _printReceipt,
                 icon: const Icon(Icons.print_rounded, size: 18),
                 label: const Text('Cetak Struk'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.espresso,
+                  side: BorderSide(color: AppColors.border),
+                  minimumSize: const Size(0, 46),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          // Cetak stiker cup (printer label Niimbot, satu stiker per cup).
+          if (ref.watch(labelPrinterControllerProvider).supported) ...[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: ref.watch(labelPrinterControllerProvider).busy
+                    ? null
+                    : _printLabels,
+                icon: const Icon(Icons.label_outline_rounded, size: 18),
+                label: const Text('Cetak Label'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.espresso,
                   side: BorderSide(color: AppColors.border),
