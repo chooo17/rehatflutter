@@ -73,4 +73,19 @@ void main() {
     expect(UserModel.fromJson({'id': 'u', 'role': 'courier'}).isCourier, isTrue);
     expect(UserModel.fromJson({'id': 'u', 'role': 'customer'}).isCourier, isFalse);
   });
+
+  test('UserModel.isCourier: admin hanya bila merangkap kurir', () {
+    final u = UserModel.fromJson({'id': 'u', 'role': 'admin', 'courier_enabled': true});
+    expect(u.isCourier, isTrue);
+    expect(u.role, 'admin');
+    expect(u.copyWith(name: 'x').isCourier, isTrue);
+    expect(UserModel.fromJson(u.toJson()).isCourier, isTrue);
+    expect(UserModel.fromJson({'id': 'u', 'role': 'admin'}).isCourier, isFalse);
+    expect(UserModel.fromJson({'id': 'u', 'role': 'customer', 'courier_enabled': true}).isCourier, isFalse);
+  });
+
+  test('CourierInfo.isAdmin', () {
+    expect(CourierInfo.fromJson({'id': 'a', 'role': 'admin'}).isAdmin, isTrue);
+    expect(CourierInfo.fromJson({'id': 'c', 'role': 'courier'}).isAdmin, isFalse);
+  });
 }

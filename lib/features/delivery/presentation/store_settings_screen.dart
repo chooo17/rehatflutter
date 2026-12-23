@@ -231,7 +231,7 @@ class _CouriersSection extends ConsumerWidget {
           content: TextField(
             controller: ctrl,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'No. HP akun kurir', helperText: 'Kurir harus sudah daftar di app sebagai pelanggan'),
+            decoration: const InputDecoration(labelText: 'No. HP akun kurir', helperText: 'Akun harus sudah terdaftar di app. Admin tetap admin.'),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c), child: const Text('Batal')),
@@ -283,7 +283,7 @@ class _CouriersSection extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.circle, size: 12, color: k.onDuty ? Colors.green : Colors.grey),
                       title: Text(k.name.isEmpty ? k.phone : k.name),
-                      subtitle: Text('${k.phone} • ${k.onDuty ? 'bertugas' : 'tidak bertugas'}'),
+                      subtitle: Text('${k.phone}${k.isAdmin ? ' • admin' : ''} • ${k.onDuty ? 'bertugas' : 'tidak bertugas'}'),
                       trailing: IconButton(icon: const Icon(Icons.person_remove_outlined), onPressed: () => _remove(context, ref, k)),
                     ),
                 ]),
