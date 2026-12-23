@@ -7,7 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../features/order/data/order_repository.dart';
-import '../../features/printer/application/printer_controller.dart';
+import '../../features/printer/application/auto_print.dart';
 import 'neu.dart';
 
 /// Kartu pembayaran untuk pesanan yang belum dibayar.
@@ -173,14 +173,15 @@ class _DynamicQrisSheet extends ConsumerWidget {
   final String qrData;
   final int amount;
 
-  /// Auto-cetak struk saat lunas — hanya di perangkat kasir yang printer-nya
-  /// tersambung (dedupe di controller). Diam bila bukan admin / tanpa printer.
+  /// Auto-cetak struk + stiker cup saat lunas — hanya di perangkat kasir yang
+  /// printer-nya tersambung (dedupe di controller). Diam bila bukan admin /
+  /// tanpa printer.
   Future<void> _autoPrint(WidgetRef ref) async {
-    if (!ref.read(printerControllerProvider).connected) return;
+    if (!anyPrinterConnected(ref)) return;
     try {
       final order =
           await ref.read(orderRepositoryProvider).fetchDetailAdmin(orderId);
-      await ref.read(printerControllerProvider.notifier).autoPrintOnce(order);
+      await autoPrintPaidOrder(ref, order);
     } catch (_) {}
   }
 

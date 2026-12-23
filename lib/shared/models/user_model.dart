@@ -11,6 +11,7 @@ class UserModel {
     this.birthdate,
     this.tier = 'Reguler',
     this.role = 'customer',
+    this.courierEnabled = false,
     this.points = 0,
     this.stamps = 0,
     this.isProfileComplete = false,
@@ -30,9 +31,12 @@ class UserModel {
   /// false, sehingga akun admin pun tampil & berperilaku sebagai pelanggan.
   bool get isAdmin => AppConfig.isAdminBuild && role == 'admin';
 
-  /// Kurir Rehat (layar Antaran). Tidak bergantung pada build admin: kurir
-  /// memakai app web pelanggan.
-  bool get isCourier => role == 'courier';
+  /// Admin yang merangkap kurir (backend: `courier_enabled`, migrasi 023).
+  final bool courierEnabled;
+
+  /// Kurir Rehat (layar Antaran): akun kurir, atau admin yang merangkap kurir.
+  /// Tidak bergantung pada build admin: kurir memakai app web pelanggan.
+  bool get isCourier => role == 'courier' || (role == 'admin' && courierEnabled);
 
   /// Tanggal lahir (format 'yyyy-MM-dd'), diisi saat profile setup.
   final String? birthdate;
@@ -63,6 +67,7 @@ class UserModel {
       birthdate: json['birthdate'] as String?,
       tier: (json['tier'] ?? 'Reguler').toString(),
       role: (json['role'] ?? 'customer').toString(),
+      courierEnabled: json['courier_enabled'] == true,
       points: _asInt(json['loyalty_points'] ?? json['points']),
       stamps: _asInt(json['stamp_count'] ?? json['stamps']),
       isProfileComplete:
@@ -79,6 +84,7 @@ class UserModel {
         'birthdate': birthdate,
         'tier': tier,
         'role': role,
+        'courier_enabled': courierEnabled,
         'loyalty_points': points,
         'stamp_count': stamps,
         'is_profile_complete': isProfileComplete,
@@ -103,6 +109,7 @@ class UserModel {
       birthdate: birthdate ?? this.birthdate,
       tier: tier ?? this.tier,
       role: role,
+      courierEnabled: courierEnabled,
       points: points ?? this.points,
       stamps: stamps ?? this.stamps,
       isProfileComplete: isProfileComplete ?? this.isProfileComplete,

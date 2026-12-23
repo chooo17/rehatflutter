@@ -7,4 +7,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" tools:node="remove"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove"/>
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:node="remove"/>
+    <!-- niimbot_print (printer label kasir) juga meng-inject izin lokasi
+         (Android <= 11, untuk pemindaian Bluetooth) — pelanggan tak butuh. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove"/>
 </manifest>

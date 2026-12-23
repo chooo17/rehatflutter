@@ -186,17 +186,21 @@ class CourierDeliveries {
 }
 
 class CourierInfo {
-  const CourierInfo({required this.id, required this.name, required this.phone, this.onDuty = false});
+  const CourierInfo({required this.id, required this.name, required this.phone, this.onDuty = false, this.isAdmin = false});
   final String id;
   final String name;
   final String phone;
   final bool onDuty;
+
+  /// Admin yang merangkap kurir (mencabutnya tidak menghapus akses admin).
+  final bool isAdmin;
 
   factory CourierInfo.fromJson(Map<String, dynamic> j) => CourierInfo(
         id: (j['id'] ?? '').toString(),
         name: (j['name'] ?? '').toString(),
         phone: (j['phone'] ?? '').toString(),
         onDuty: j['courier_on_duty'] == true,
+        isAdmin: j['role'] == 'admin',
       );
 }
 

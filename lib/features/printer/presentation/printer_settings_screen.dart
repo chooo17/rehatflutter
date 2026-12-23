@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../shared/widgets/neu.dart';
+import '../application/label_printer_controller.dart';
 import '../application/printer_controller.dart';
 import '../data/printer_bridge.dart';
 import '../data/receipt_template.dart';
@@ -30,7 +31,9 @@ class _PrinterSettingsScreenState
     // saat layar dibuka supaya badge "Tersambung" dan tombol "Tes Cetak"
     // mencerminkan keadaan printer yang sebenarnya.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(printerControllerProvider.notifier).refreshConnection();
+      if (!mounted) return;
+      ref.read(printerControllerProvider.notifier).refreshConnection();
+      ref.read(labelPrinterControllerProvider.notifier).refreshConnection();
     });
   }
 
@@ -58,34 +61,8 @@ class _PrinterSettingsScreenState
       _snack('Tak ada printer ter-pairing. Pairing dulu di Pengaturan Bluetooth HP.');
       return;
     }
-    final chosen = await showModalBottomSheet<BtPrinter>(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-              child: Text('Pilih Printer', style: AppTextStyles.titleLarge),
-            ),
-            for (final p in list)
-              ListTile(
-                leading: Icon(Icons.print_rounded, color: AppColors.amberDark),
-                title: Text(p.name.isEmpty ? '(tanpa nama)' : p.name,
-                    style: AppTextStyles.bodyLarge),
-                subtitle: Text(p.address, style: AppTextStyles.caption),
-                onTap: () => Navigator.pop(context, p),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
+    final chosen =
+        await _choosePrinter('Pilih Printer', list, Icons.print_rounded);
     if (chosen == null) return;
     final ok = await ctrl.connectTo(chosen);
     if (!mounted) return;
@@ -98,6 +75,68 @@ class _PrinterSettingsScreenState
         '#REHAT COFFEEHOUSE\n@Tes cetak struk\n--------------------------------\nJika ini tercetak, printer siap!\n');
     if (!mounted) return;
     _snack(ok ? 'Tes cetak terkirim.' : 'Gagal mencetak. Cek koneksi printer.');
+  }
+
+  Future<void> _pickLabelPrinter() async {
+    final ctrl = ref.read(labelPrinterControllerProvider.notifier);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+          content: Text('Mencari printer Niimbot… pastikan printer menyala.')));
+    final list = await ctrl.scan();
+    if (!mounted) return;
+    if (list.isEmpty) {
+      _snack('Printer Niimbot B3S tak ditemukan. Nyalakan printer, aktifkan '
+          'Bluetooth & izin Perangkat Sekitar, lalu coba lagi.');
+      return;
+    }
+    final chosen = await _choosePrinter('Pilih Printer Label', list,
+        Icons.label_outline_rounded);
+    if (chosen == null) return;
+    final ok = await ctrl.connectTo(chosen);
+    if (!mounted) return;
+    _snack(ok ? 'Printer label tersambung: ${chosen.name}'
+        : 'Gagal menyambung printer label.');
+  }
+
+  Future<void> _testLabel() async {
+    final ok =
+        await ref.read(labelPrinterControllerProvider.notifier).printTest();
+    if (!mounted) return;
+    _snack(ok ? 'Tes stiker terkirim.' : 'Gagal mencetak stiker. Cek printer label.');
+  }
+
+  Future<BtPrinter?> _choosePrinter(
+      String title, List<BtPrinter> list, IconData icon) {
+    return showModalBottomSheet<BtPrinter>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+              child: Text(title, style: AppTextStyles.titleLarge),
+            ),
+            for (final p in list)
+              ListTile(
+                leading: Icon(icon, color: AppColors.amberDark),
+                title: Text(p.name.isEmpty ? '(tanpa nama)' : p.name,
+                    style: AppTextStyles.bodyLarge),
+                subtitle: Text(p.address, style: AppTextStyles.caption),
+                onTap: () => Navigator.pop(sheetCtx, p),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _pickLogo() async {
@@ -151,7 +190,7 @@ class _PrinterSettingsScreenState
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
               children: [
                 // ── Koneksi printer ──
-                Text('Printer Bluetooth', style: AppTextStyles.titleMedium),
+                Text('Printer Struk (58mm)', style: AppTextStyles.titleMedium),
                 const SizedBox(height: 10),
                 NeuCard(
                   padding: const EdgeInsets.all(16),
@@ -211,6 +250,21 @@ class _PrinterSettingsScreenState
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 24),
+                // ── Printer label (Niimbot B3S) ──
+                Text('Printer Label (Niimbot B3S)',
+                    style: AppTextStyles.titleMedium),
+                const SizedBox(height: 6),
+                Text(
+                    'Stiker 50×30mm, satu per cup: no. antrian, menu, opsi, '
+                    'nama. Tercetak otomatis saat pesanan lunas.',
+                    style: AppTextStyles.caption
+                        .copyWith(color: AppColors.textSecondary)),
+                const SizedBox(height: 10),
+                _LabelPrinterCard(
+                  onPick: _pickLabelPrinter,
+                  onTest: _testLabel,
                 ),
                 const SizedBox(height: 24),
                 // ── Logo struk ──
@@ -306,6 +360,77 @@ class _PrinterSettingsScreenState
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _LabelPrinterCard extends ConsumerWidget {
+  const _LabelPrinterCard({required this.onPick, required this.onTest});
+
+  final VoidCallback onPick;
+  final VoidCallback onTest;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = ref.watch(labelPrinterControllerProvider);
+    return NeuCard(
+      padding: const EdgeInsets.all(16),
+      radius: 18,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                label.connected
+                    ? Icons.label_rounded
+                    : Icons.label_off_outlined,
+                color: label.connected
+                    ? AppColors.success
+                    : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label.busy
+                      ? 'Memproses…'
+                      : label.connected
+                          ? 'Tersambung: ${label.deviceName ?? label.address ?? "-"}'
+                          : 'Belum tersambung',
+                  style: AppTextStyles.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: NeuButton(
+                  expand: true,
+                  accent: true,
+                  onPressed: label.busy ? null : onPick,
+                  child: Text('Cari & Sambungkan',
+                      style:
+                          AppTextStyles.button.copyWith(color: Colors.white)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: NeuButton(
+                  expand: true,
+                  onPressed: label.connected && !label.busy ? onTest : null,
+                  child: Text('Tes Stiker',
+                      style: AppTextStyles.button.copyWith(
+                          color: label.connected
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary)),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
