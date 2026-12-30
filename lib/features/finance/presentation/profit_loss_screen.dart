@@ -112,6 +112,15 @@ class ProfitLossScreen extends ConsumerWidget {
                         ),
                       ],
                       right: [
+                        if (p.restockRecorded != null &&
+                            p.restockVsCogsPct != null) ...[
+                          HppCheckCard(
+                            cogs: p.cogs,
+                            restockRecorded: p.restockRecorded!,
+                            pct: p.restockVsCogsPct!,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         // NeuCard sudah ber-padding 16 secara bawaan.
                         NeuCard(
                           child: Column(
@@ -210,6 +219,62 @@ class _MonthPicker extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => shift(1)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pembanding HPP vs belanja bahan yang dicatat. HPP berasal dari harga modal
+/// yang diketik per menu, jadi selisih besar berarti angkanya belum terbukti.
+class HppCheckCard extends StatelessWidget {
+  const HppCheckCard({
+    super.key,
+    required this.cogs,
+    required this.restockRecorded,
+    required this.pct,
+  });
+
+  final int cogs;
+  final int restockRecorded;
+  final int pct;
+
+  /// Di luar rentang ini selisihnya terlalu besar untuk dianggap wajar
+  /// (naik-turun stok antarbulan).
+  bool get _mismatch => pct < 80 || pct > 120;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = !_mismatch
+        ? 'Belanja bahan sejalan dengan HPP.'
+        : pct < 80
+            ? 'Belanja yang dicatat jauh di bawah HPP. Periksa apakah ada '
+                'belanja yang belum dicatat, atau harga modal menu terlalu '
+                'tinggi. Angka laba belum terbukti.'
+            : 'Belanja yang dicatat jauh di atas HPP. Periksa apakah stok '
+                'sedang ditambah, atau harga modal menu terlalu rendah.';
+    Widget row(String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [Flexible(child: Text(label)), Text(value)],
+          ),
+        );
+    return NeuCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Cek HPP', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          row('HPP menurut harga modal menu', Formatters.rupiah(cogs)),
+          row('Belanja bahan tercatat',
+              '${Formatters.rupiah(restockRecorded)} ($pct%)'),
+          const SizedBox(height: 4),
+          Text(
+            message,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: _mismatch ? AppColors.warning : AppColors.success),
+          ),
         ],
       ),
     );

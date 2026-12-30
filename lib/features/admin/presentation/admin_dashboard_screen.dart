@@ -288,11 +288,9 @@ class _Report extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // KPI utama: omzet & "Laba kotor - pengeluaran" (angka legacy dari
-        // endpoint /admin/reports/sales — masih menghitung ganda restock &
-        // belum memotong biaya tetap. Label SENGAJA bukan "Laba bersih" agar
-        // tidak bentrok dengan angka laba rugi modul Keuangan yang lebih
-        // akurat; lihat CLAUDE.md §4).
+        // KPI utama: omzet & laba sebelum biaya tetap. Label SENGAJA bukan
+        // "Laba bersih": biaya tetap hanya dipotong di modul Keuangan (khusus
+        // pemilik).
         // KPI adaptif: 2 kolom (HP) → 4 (tablet) → 6 (desktop). Dulu baris
         // 2-kolom tetap → di desktop tiap kartu selebar ±600px dgn isi kecil.
         ResponsiveGrid(
@@ -307,7 +305,7 @@ class _Report extends StatelessWidget {
             ),
             _KpiCard(
               icon: Icons.savings_rounded,
-              label: 'Laba kotor − pengeluaran',
+              label: 'Laba sebelum biaya tetap',
               value: Formatters.rupiah(report.netProfit),
             ),
             // HPP (modal) & laba kotor + margin riil berbasis cost_price.
@@ -341,7 +339,9 @@ class _Report extends StatelessWidget {
             _KpiCard(
               icon: Icons.money_off_rounded,
               label: 'Pengeluaran',
-              value: Formatters.rupiah(report.expenses),
+              value: report.expensesUnavailable
+                  ? 'Gagal dimuat'
+                  : Formatters.rupiah(report.expenses),
             ),
             _KpiCard(
               icon: Icons.receipt_long_rounded,

@@ -72,13 +72,19 @@ class ClosingReportScreen extends ConsumerWidget {
                 _line('HPP (modal)', r.summary.cogs),
                 _line('Laba kotor · ${r.summary.grossMarginPct}%',
                     r.summary.grossProfit, color: AppColors.success),
-                _line('Pengeluaran', r.summary.expenses,
+                _line(
+                    'Pengeluaran operasional',
+                    r.summary.operatingExpenses ?? r.summary.expenses,
                     color: AppColors.error),
+                if (r.summary.restockExpenses != null)
+                  _plain('Belanja bahan (sudah masuk HPP)',
+                      Formatters.rupiah(r.summary.restockExpenses!)),
+                if (r.summary.expensesUnavailable)
+                  _plain('Pengeluaran gagal dimuat', 'laba belum final'),
                 const Divider(height: 22),
-                // Label SENGAJA bukan "Laba bersih" — ini angka legacy
-                // (menghitung ganda restock, belum memotong biaya tetap).
-                // Angka laba bersih yang akurat ada di modul Keuangan.
-                _line('Laba kotor − pengeluaran', r.summary.netProfit,
+                // Label SENGAJA bukan "Laba bersih": biaya tetap hanya
+                // dipotong di modul Keuangan (khusus pemilik).
+                _line('Laba sebelum biaya tetap', r.summary.netProfit,
                     emphasize: true, color: AppColors.success),
                 const SizedBox(height: 6),
                 _plain('Pesanan', '${r.summary.orders}'),
@@ -178,7 +184,11 @@ class ClosingReportScreen extends ConsumerWidget {
       '"Ringkasan","Laba kotor",${s.grossProfit}',
       '"Ringkasan","Margin kotor (%)",${s.grossMarginPct}',
       '"Ringkasan","Pengeluaran",${s.expenses}',
-      '"Ringkasan","Laba kotor - pengeluaran",${s.netProfit}',
+      if (s.operatingExpenses != null)
+        '"Ringkasan","Pengeluaran operasional",${s.operatingExpenses}',
+      if (s.restockExpenses != null)
+        '"Ringkasan","Belanja bahan (sudah masuk HPP)",${s.restockExpenses}',
+      '"Ringkasan","Laba sebelum biaya tetap",${s.netProfit}',
       '"Ringkasan","Jumlah pesanan",${s.orders}',
       '"Ringkasan","Item terjual",${s.itemsSold}',
       '',

@@ -68,6 +68,9 @@ class SalesReport {
     required this.topItems,
     this.stampRedemptions,
     this.stampRedemptionsUsed,
+    this.operatingExpenses,
+    this.restockExpenses,
+    this.expensesUnavailable = false,
   });
 
   final String range;
@@ -80,7 +83,9 @@ class SalesReport {
   /// Margin kotor (%).
   final int grossMarginPct;
 
-  /// Laba bersih RIIL = omzet - HPP - pengeluaran (dihitung backend).
+  /// Laba sebelum biaya tetap = omzet - HPP - pengeluaran operasional - fee
+  /// QRIS (dihitung backend). Belanja bahan TIDAK dipotong lagi karena sudah
+  /// ada di HPP.
   final int netProfit;
 
   /// Penerimaan dipisah per metode bayar.
@@ -101,6 +106,14 @@ class SalesReport {
   /// berapa yang sudah terpakai. null bila backend belum menyediakan.
   final int? stampRedemptions;
   final int? stampRedemptionsUsed;
+
+  /// Rincian [expenses]: operasional (memotong laba) & belanja bahan (sudah
+  /// masuk HPP). null bila backend belum menyediakan.
+  final int? operatingExpenses;
+  final int? restockExpenses;
+
+  /// True bila pengeluaran gagal dimuat backend: angka 0 bukan data nyata.
+  final bool expensesUnavailable;
 
   factory SalesReport.fromJson(Map<String, dynamic> j) {
     final summary = (j['summary'] is Map)
@@ -132,6 +145,9 @@ class SalesReport {
           .toList(),
       stampRedemptions: _intOrNull(summary['stamp_redemptions']),
       stampRedemptionsUsed: _intOrNull(summary['stamp_redemptions_used']),
+      operatingExpenses: _intOrNull(summary['operating_expenses']),
+      restockExpenses: _intOrNull(summary['restock_expenses']),
+      expensesUnavailable: summary['expenses_unavailable'] == true,
     );
   }
 }

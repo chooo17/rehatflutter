@@ -107,6 +107,8 @@ class ProfitLoss {
     required this.netMarginPct,
     required this.fixedCostItems,
     this.variableExpensesUnavailable = false,
+    this.restockRecorded,
+    this.restockVsCogsPct,
   });
 
   final String month;
@@ -126,6 +128,12 @@ class ProfitLoss {
   /// data nyata. Layar wajib memperingatkan, bukan menampilkan Rp0 diam-diam.
   final bool variableExpensesUnavailable;
 
+  /// Belanja bahan yang benar-benar dicatat bulan ini & rasionya (%) terhadap
+  /// [cogs]. Hanya pembanding, tidak memotong laba. null = tak bisa dihitung,
+  /// BUKAN nol.
+  final int? restockRecorded;
+  final int? restockVsCogsPct;
+
   factory ProfitLoss.fromJson(Map<String, dynamic> j) => ProfitLoss(
         month: (j['month'] ?? '').toString(),
         revenue: _int(j['revenue']),
@@ -142,6 +150,11 @@ class ProfitLoss {
             .map((e) => FixedCost.fromJson(Map<String, dynamic>.from(e)))
             .toList(),
         variableExpensesUnavailable: j['variable_expenses_unavailable'] == true,
+        restockRecorded:
+            j['restock_recorded'] == null ? null : _int(j['restock_recorded']),
+        restockVsCogsPct: j['restock_vs_cogs_pct'] == null
+            ? null
+            : _int(j['restock_vs_cogs_pct']),
       );
 }
 
