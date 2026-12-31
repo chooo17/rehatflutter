@@ -11,7 +11,7 @@ import 'printer_controller.dart';
 final labelPrinterBridgeProvider =
     Provider<LabelPrinterBridge>((ref) => createLabelPrinterBridge());
 
-/// Printer LABEL (Niimbot B3S): stiker 50×30mm, satu per cup.
+/// Printer LABEL (Niimbot B3S): stiker 55×40mm, satu per cup.
 ///
 /// Berdiri sendiri, terpisah dari printer struk ([PrinterController]) — kasir
 /// bisa memakai keduanya sekaligus, salah satunya, atau tidak sama sekali.

@@ -7,16 +7,21 @@ import 'package:image/image.dart' as img;
 
 import 'cup_label.dart';
 
-/// Ukuran gambar stiker: 50×30mm pada 8 titik/mm (203 dpi, printer B3S).
-const int cupLabelWidth = 400;
-const int cupLabelHeight = 240;
+/// Ukuran satu stiker (tanpa kertas alas). Ganti di sini bila rol berganti;
+/// tata letak di bawah disetel untuk ukuran ini, jadi cek ulang hasilnya.
+const int cupLabelWidthMm = 55;
+const int cupLabelHeightMm = 40;
+
+/// Ukuran gambar pada 8 titik/mm (203 dpi, printer B3S).
+const int cupLabelWidth = cupLabelWidthMm * 8;
+const int cupLabelHeight = cupLabelHeightMm * 8;
 
 const _black = Color(0xFF000000);
 const _white = Color(0xFFFFFFFF);
 
-/// Tepi kosong 2mm: posisi stiker di printer bisa bergeser sedikit.
-const double _marginX = 18;
-const double _marginY = 16;
+/// Tepi kosong ±2,5mm: posisi stiker di printer bisa bergeser sedikit.
+const double _marginX = 20;
+const double _marginY = 20;
 const double _contentWidth = cupLabelWidth - _marginX * 2;
 
 /// Gambar satu stiker cup sebagai PNG hitam-putih murni.
@@ -30,7 +35,7 @@ Future<Uint8List> renderCupLabel(CupLabel label) async {
   final canvas = Canvas(recorder)..drawColor(_white, BlendMode.src);
 
   // ── Atas: logo kiri, nomor antrian + tipe pesanan kanan ──
-  const logoHeight = 66.0;
+  const logoHeight = 84.0;
   final logoWidth = logoHeight * logo.width / logo.height;
   canvas.drawImageRect(
     logo,
@@ -43,9 +48,9 @@ Future<Uint8List> renderCupLabel(CupLabel label) async {
   final headWidth = _contentWidth - logoWidth - 14;
   final head = [
     if (label.queue.isNotEmpty)
-      _fit('#${label.queue}', headWidth, max: 40, min: 20, weight: 800),
+      _fit('#${label.queue}', headWidth, max: 54, min: 24, weight: 800),
     _fit(label.orderType, headWidth,
-        max: label.queue.isEmpty ? 32 : 21, min: 16, weight: 600),
+        max: label.queue.isEmpty ? 36 : 26, min: 18, weight: 600),
   ];
   var y = _marginY +
       (logoHeight - head.fold<double>(0, (sum, p) => sum + p.height)) / 2;
@@ -55,35 +60,44 @@ Future<Uint8List> renderCupLabel(CupLabel label) async {
   }
 
   // ── Bawah: nama pelanggan kiri, urutan cup kanan ──
-  final count = _fit('${label.index}/${label.total}', 90,
-      max: 22, min: 16, weight: 800);
+  final count = _fit('${label.index}/${label.total}', 110,
+      max: 30, min: 20, weight: 800);
   final customer = _fit(label.customer, _contentWidth - count.width - 14,
-      max: 21, min: 17, weight: 600);
-  final footTop = cupLabelHeight - _marginY - customer.height;
-  customer.paint(canvas, Offset(_marginX, footTop));
+      max: 27, min: 20, weight: 600);
+  const footBottom = cupLabelHeight - _marginY;
+  final footTop = footBottom -
+      (customer.height > count.height ? customer.height : count.height);
+  customer.paint(canvas, Offset(_marginX, footBottom - customer.height));
   count.paint(
       canvas,
       Offset(cupLabelWidth - _marginX - count.width,
-          footTop + customer.height - count.height));
+          footBottom - count.height));
 
   // ── Tengah: menu, opsi, catatan ──
   final notes = label.notes.replaceAll(RegExp(r'\s+'), ' ').trim();
-  const bodyTop = _marginY + logoHeight + 4;
-  final bodyHeight = footTop - 4 - bodyTop;
-  final menu = _fit(label.menu, _contentWidth,
-      max: notes.isEmpty ? 40 : 34, min: 24, maxLines: 2, weight: 800,
-      maxHeight: notes.isEmpty ? 74 : 60);
+  const bodyTop = _marginY + logoHeight + 6;
+  final bodyHeight = footTop - 6 - bodyTop;
+  // Satu baris selama hurufnya masih besar; nama panjang baru dua baris.
+  var menu = _fit(label.menu, _contentWidth, max: 48, min: 36, weight: 800);
+  if (menu.didExceedMaxLines) {
+    menu = _fit(label.menu, _contentWidth,
+        max: 42,
+        min: 28,
+        maxLines: 2,
+        weight: 800,
+        maxHeight: notes.isEmpty ? 100 : 70);
+  }
   final options = label.options.isEmpty
       ? null
-      : _fit(label.options, _contentWidth, max: 21, min: 15, weight: 500);
+      : _fit(label.options, _contentWidth, max: 27, min: 18, weight: 600);
 
   var used = menu.height + (options?.height ?? 0);
   TextPainter? note;
-  const notePadX = 8.0, notePadY = 2.0, noteGap = 4.0;
+  const notePadX = 10.0, notePadY = 3.0, noteGap = 6.0;
   if (notes.isNotEmpty) {
     note = _fit('Catatan: $notes', _contentWidth - notePadX * 2,
-        max: 21,
-        min: 14,
+        max: 26,
+        min: 17,
         maxLines: 3,
         weight: 700,
         color: _white,

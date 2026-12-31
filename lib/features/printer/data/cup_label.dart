@@ -1,6 +1,6 @@
 import '../../../shared/models/order_model.dart';
 
-/// Isi satu stiker cup (printer label Niimbot B3S, 50×30mm).
+/// Isi satu stiker cup (printer label Niimbot B3S, 55×40mm).
 ///
 /// Satu stiker = SATU cup: pesanan 3× Kopi Susu menghasilkan 3 stiker, supaya
 /// barista bisa menempel satu per cup tanpa menulis tangan.

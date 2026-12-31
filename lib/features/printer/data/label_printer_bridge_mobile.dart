@@ -14,7 +14,10 @@ class _NiimbotBridge implements LabelPrinterBridge {
   final NiimbotPrint _niimbot = NiimbotPrint();
 
   static const _layout = NiimbotLabelLayout(
-    size: NiimbotLabelSize.mm50x30,
+    size: NiimbotLabelSize(
+      width: cupLabelWidthMm * 1.0,
+      height: cupLabelHeightMm * 1.0,
+    ),
     padding: 0,
   );
 
@@ -83,7 +86,12 @@ class _NiimbotBridge implements LabelPrinterBridge {
         elements: [
           NiimbotImageElement.bytes(
             bytes: png,
-            frame: const NiimbotRect(x: 0, y: 0, width: 50, height: 30),
+            frame: const NiimbotRect(
+              x: 0,
+              y: 0,
+              width: cupLabelWidthMm * 1.0,
+              height: cupLabelHeightMm * 1.0,
+            ),
           ),
         ],
         onResult: (ok, _) {
