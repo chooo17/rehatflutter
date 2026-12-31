@@ -67,7 +67,13 @@ bash scripts/build_admin_apk.sh      # kasir: printer Bluetooth + UI admin
 ```
 Keduanya: `--flavor <x> --split-per-abi --obfuscate --split-debug-info=build/symbols/<x>`.
 Output: `build/app/outputs/flutter-apk/app-<abi>-<flavor>-release.apk` (pakai **arm64-v8a** untuk HP modern).
-> Signing masih **debug key** (belum Play-Store ready). Simbol → `build/symbols/` (untuk decode crash Crashlytics).
+> Signing: flavor **admin** memakai **kunci rilis tetap** bila `android/key.properties` ada (tak di-commit; pemilik yang menyimpan). Tanpa itu, dan untuk flavor `customer`, APK masih **debug key**. Simbol → `build/symbols/` (untuk decode crash Crashlytics).
+
+### Rilis aplikasi kasir (pembaruan dari dalam aplikasi)
+**Actions → "Rilis Aplikasi Kasir" → Run workflow** (`.github/workflows/rilis-admin.yml`): build APK admin berkunci rilis → unggah ke bucket privat Supabase `app-releases` lewat backend → semua admin dapat notifikasi, dan app menawarkan pembaruan saat dibuka (`lib/features/app_update/`).
+- **Kunci rilis hilang/berganti = Android menolak pembaruan**; semua HP kasir harus hapus & pasang ulang.
+- Nomor versi otomatis (`1.0.<101 + nomor run>`); jangan hapus/buat ulang file workflow itu karena nomor run-nya kembali ke 1.
+- Hanya arm64. Native lib APK admin dikompres (`useLegacyPackaging`) agar muat di batas 50 MB per file Supabase.
 
 ### Web (Vercel)
 ```bash

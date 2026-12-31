@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/app_update/data/app_update_service.dart';
 import '../../features/notifications/data/notification_repository.dart';
 
 /// Handler pesan saat app di background/terminated. Harus top-level & diberi
@@ -56,9 +57,20 @@ class FcmService {
       FirebaseMessaging.onMessage.listen((_) {
         _ref.invalidate(notificationsProvider);
       });
+
+      // Notifikasi diketuk: saat app di background, atau yang membuka app.
+      FirebaseMessaging.onMessageOpenedApp.listen(_onTap);
+      final initial = await messaging.getInitialMessage();
+      if (initial != null) _onTap(initial);
     } catch (e) {
       debugPrint('[fcm] start dilewati: $e');
       _started = false; // biar bisa dicoba lagi nanti
+    }
+  }
+
+  void _onTap(RemoteMessage message) {
+    if (message.data['kind'] == 'app_update') {
+      _ref.read(appUpdateTapProvider.notifier).state++;
     }
   }
 

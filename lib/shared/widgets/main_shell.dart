@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/utils/responsive.dart';
+import '../../features/app_update/presentation/app_update_prompt.dart';
 import '../../features/auth/application/auth_controller.dart';
 import '../../features/notifications/presentation/widgets/notification_poller.dart';
 
@@ -42,6 +43,7 @@ class MainShell extends ConsumerWidget {
       children: [
         navigationShell,
         const NotificationPoller(),
+        if (isAdmin) const AppUpdateWatcher(),
       ],
     );
 

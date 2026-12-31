@@ -145,6 +145,9 @@ class ApiConstants {
   static String notificationRead(String id) => '/notifications/$id/read';
   static const String registerDevice = '/notifications/register-device';
 
+  // Pembaruan aplikasi kasir --------------------------------------------
+  static const String appReleaseLatest = '/admin/app-releases/latest';
+
   // Delivery ------------------------------------------------------------
   static const String deliveryConfig = '/delivery/config';
   static const String deliveryQuote = '/delivery/quote';
