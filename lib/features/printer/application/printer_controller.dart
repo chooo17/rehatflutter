@@ -121,15 +121,48 @@ class PrinterController extends Notifier<PrinterState> {
     return _bridge.connect(addr);
   }
 
+  /// Ada printer yang pernah dipilih di perangkat ini.
+  Future<bool> hasSavedPrinter() async =>
+      _bridge.supported &&
+      (state.address ?? await _storage.read(key: _kAddr)) != null;
+
+  /// Sambungkan ulang ke printer tersimpan bila koneksinya putus (mis. aplikasi
+  /// baru dibuka). Diam bila sedang dipakai / belum pernah memilih printer.
+  Future<bool> reconnectSaved() async {
+    if (!_bridge.supported || state.busy) return false;
+    state = state.copyWith(busy: true);
+    var ok = false;
+    try {
+      ok = await _ensureConnected();
+    } catch (_) {
+    } finally {
+      state = state.copyWith(busy: false, connected: ok);
+    }
+    return ok;
+  }
+
   final Set<String> _autoPrinted = {};
+  final Set<String> _autoPrinting = {};
 
   /// Auto-cetak struk SEKALI per pesanan (dedupe), HANYA di perangkat yang
   /// printer-nya tersambung. Dipanggil begitu pesanan terdeteksi lunas.
-  Future<void> autoPrintOnce(OrderModel order) async {
-    if (!_bridge.supported || _autoPrinted.contains(order.id)) return;
-    if (!await _bridge.connected()) return; // hanya perangkat kasir berprinter
-    final ok = await printOrder(order);
-    if (ok) _autoPrinted.add(order.id);
+  /// `true` = struk pesanan ini sudah tercetak (sekarang atau sebelumnya).
+  Future<bool> autoPrintOnce(OrderModel order) async {
+    if (!_bridge.supported) return false;
+    if (_autoPrinted.contains(order.id)) return true;
+    // Tandai sebelum await: pemicu ganda tak boleh mencetak dua struk.
+    if (!_autoPrinting.add(order.id)) return false;
+    try {
+      if (!await _bridge.connected()) return false;
+      // Printer mungkin sedang mencetak pesanan lain (kasir & self order bisa
+      // lunas berbarengan) — tunggu giliran, jangan dilewati.
+      while (state.busy) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      return await printOrder(order);
+    } finally {
+      _autoPrinting.remove(order.id);
+    }
   }
 
   /// Cetak struk pesanan memakai template tersimpan. `false` bila gagal.
@@ -145,6 +178,7 @@ class PrinterController extends Notifier<PrinterState> {
       final logo = await ref.read(receiptLogoProvider.future);
       final ok = await _bridge.printReceipt(renderReceipt(template, order),
           logoBytes: logo);
+      if (ok) _autoPrinted.add(order.id);
       state = state.copyWith(busy: false, connected: true);
       return ok;
     } catch (_) {

@@ -219,6 +219,10 @@ class _Body extends StatelessWidget {
           child: Column(
             children: [
               _summaryRow('Tipe pesanan', order.orderType.label),
+              if (order.isSelfOrder) ...[
+                const SizedBox(height: 8),
+                _summaryRow('Cara pesan', 'Self Order'),
+              ],
               if (order.tableNumber != null) ...[
                 const SizedBox(height: 8),
                 _summaryRow('Meja', order.tableNumber!),

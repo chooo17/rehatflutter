@@ -52,6 +52,17 @@ String _row(String left, String right) {
   return l + (' ' * (pad < 1 ? 1 : pad)) + right;
 }
 
+/// Sisipkan keterangan "Self Order" tepat di bawah nomor antrian. Disisipkan
+/// saat mencetak, bukan lewat placeholder, supaya muncul juga pada template
+/// yang sudah terlanjur disimpan kasir di HP.
+String _withSelfOrderLine(String template) {
+  const line = 'Cara Pesan  : Self Order';
+  final lines = template.split('\n');
+  final queue = lines.indexWhere((l) => l.contains('{antrian}'));
+  lines.insert(queue + 1, line); // tanpa {antrian} → baris paling atas
+  return lines.join('\n');
+}
+
 /// Render template + data pesanan menjadi teks struk siap cetak.
 String renderReceipt(String template, OrderModel order) {
   final itemLines = order.items.isEmpty
@@ -64,7 +75,7 @@ String renderReceipt(String template, OrderModel order) {
   // Nomor meja (QR meja) selalu tampil di struk — ditempel ke nama agar muncul
   // walau template kustom belum punya placeholder khusus.
   if (order.tableNumber != null) nama = '$nama (Meja ${order.tableNumber})';
-  return template
+  return (order.isSelfOrder ? _withSelfOrderLine(template) : template)
       .replaceAll('{antrian}', order.queueNumber.isEmpty ? '-' : order.queueNumber)
       .replaceAll('{tanggal}', Formatters.tanggalJam(order.createdAt))
       .replaceAll('{meja}', order.tableNumber ?? '-')

@@ -211,6 +211,8 @@ class OrderModel {
     this.deliveryDistanceM,
     this.courierName,
     this.courierPhone,
+    this.isSelfOrder = false,
+    this.paidAt,
   });
 
   final String id;
@@ -263,6 +265,14 @@ class OrderModel {
   final String? courierName;
   final String? courierPhone;
 
+  /// Dipesan sendiri oleh pelanggan/tamu lewat aplikasi (`source: 'app'`),
+  /// bukan diinput kasir. Hanya terisi pada endpoint DETAIL; daftar pesanan
+  /// tidak mengirim `source`.
+  final bool isSelfOrder;
+
+  /// Waktu pembayaran diterima (endpoint detail). null bila belum dibayar.
+  final DateTime? paidAt;
+
   bool get isDelivery => orderType == OrderType.delivery;
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
@@ -302,6 +312,8 @@ class OrderModel {
       deliveryDistanceM: json['delivery_distance_m'] == null ? null : _asInt(json['delivery_distance_m']),
       courierName: (json['courier_name'] ?? courier['name'])?.toString(),
       courierPhone: (json['courier_phone'] ?? courier['phone'])?.toString(),
+      isSelfOrder: json['source'] == 'app',
+      paidAt: DateTime.tryParse((json['paid_at'] ?? '').toString()),
     );
   }
 

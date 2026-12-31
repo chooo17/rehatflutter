@@ -7,6 +7,7 @@ import 'package:rehat_app/features/printer/data/cup_label.dart';
 import 'package:rehat_app/features/printer/data/cup_label_image.dart';
 
 CupLabel _label({
+  String number = 'rehat-07',
   String queue = 'RHT-7',
   String type = 'Dine-in',
   String menu = 'Kopi Susu Kerabat',
@@ -17,6 +18,7 @@ CupLabel _label({
   int total = 2,
 }) =>
     CupLabel(
+      number: number,
       queue: queue,
       orderType: type,
       menu: menu,
@@ -44,8 +46,11 @@ void main() {
     'tanpa-opsi': _label(
         type: 'Delivery', menu: 'Fudgy Brownies', options: '', customer: 'Sari',
         total: 1),
+    'self-order': _label(
+        queue: 'RHT-128', type: 'Self Order · Bawa Pulang', customer: 'Sari'),
     'tanpa-antrian': _label(queue: '', type: 'Bawa Pulang'),
     'serba-panjang': _label(
+      number: 'rehat-1288',
       queue: 'RHT-1288',
       type: 'Bawa Pulang',
       menu: 'Kopi Susu Gula Aren Spesial Kerabat Rehat Ukuran Besar Sekali',

@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/analytics/analytics_service.dart';
+import 'core/config/app_config.dart';
 import 'core/constants/app_colors.dart';
 import 'core/constants/app_theme.dart';
 import 'core/notifications/fcm_service.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/utils/app_lifecycle.dart';
+import 'features/printer/application/self_order_print.dart';
 import 'shared/widgets/neu.dart';
 
 Future<void> main() async {
@@ -78,6 +80,8 @@ class _RehatAppState extends ConsumerState<RehatApp>
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final mode = ref.watch(themeModeControllerProvider);
+    // Kasir: cetak otomatis pesanan yang dibayar dari HP pelanggan.
+    if (AppConfig.isAdminBuild) ref.watch(selfOrderPrintProvider);
 
     final systemBrightness =
         WidgetsBinding.instance.platformDispatcher.platformBrightness;

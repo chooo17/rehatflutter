@@ -6,6 +6,7 @@ import '../../../shared/models/order_model.dart';
 /// barista bisa menempel satu per cup tanpa menulis tangan.
 class CupLabel {
   const CupLabel({
+    required this.number,
     required this.queue,
     required this.orderType,
     required this.menu,
@@ -16,10 +17,15 @@ class CupLabel {
     this.notes = '',
   });
 
-  /// Nomor antrian (kosong bila belum dibayar).
+  /// Nomor cup harian, mis. "rehat-07" — satu nomor per stiker, terpisah dari
+  /// nomor antrian pesanan.
+  final String number;
+
+  /// Nomor antrian pesanan (kosong bila belum dibayar), dicetak kecil supaya
+  /// cup bisa dicocokkan dengan nota.
   final String queue;
 
-  /// Label tipe pesanan, mis. "Dine-in" / "Bawa Pulang".
+  /// Label tipe pesanan, mis. "Dine-in" / "Self Order · Delivery".
   final String orderType;
   final String menu;
 
@@ -42,9 +48,12 @@ class CupLabel {
 /// (mis. 100) tidak menghabiskan satu rol stiker.
 const int maxCupLabelsPerOrder = 30;
 
+/// "rehat-07", "rehat-128".
+String cupNumber(int n) => 'rehat-${n.toString().padLeft(2, '0')}';
+
 /// Pecah pesanan menjadi stiker per cup (urut sesuai item pesanan).
-/// Dibatasi [maxCupLabelsPerOrder].
-List<CupLabel> buildCupLabels(OrderModel order) {
+/// Dibatasi [maxCupLabelsPerOrder]. [firstNumber] = nomor cup stiker pertama.
+List<CupLabel> buildCupLabels(OrderModel order, {int firstNumber = 1}) {
   final cups = order.items.fold<int>(
       0, (sum, i) => sum + (i.quantity > 0 ? i.quantity : 0));
   final total = cups > maxCupLabelsPerOrder ? maxCupLabelsPerOrder : cups;
@@ -58,8 +67,11 @@ List<CupLabel> buildCupLabels(OrderModel order) {
     for (var q = 0; q < item.quantity; q++) {
       if (labels.length >= total) return labels;
       labels.add(CupLabel(
+        number: cupNumber(firstNumber + labels.length),
         queue: order.queueNumber,
-        orderType: order.orderType.label,
+        orderType: order.isSelfOrder
+            ? 'Self Order · ${order.orderType.label}'
+            : order.orderType.label,
         menu: item.name,
         options: item.customizationSummary,
         customer: customer,
