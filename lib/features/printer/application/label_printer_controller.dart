@@ -163,8 +163,9 @@ class LabelPrinterController extends Notifier<PrinterState> {
         state = state.copyWith(busy: false, connected: false);
         return 0;
       }
-      final first =
-          await ref.read(cupCounterProvider).reserve(order.id, cups);
+      final first = await ref
+          .read(cupCounterProvider)
+          .reserve(order.id, cups, serverFirst: order.firstItemNumber);
       final labels = buildCupLabels(order, firstNumber: first);
       // Berurutan: SDK Niimbot menolak job baru selama job lain berjalan.
       for (final label in labels) {

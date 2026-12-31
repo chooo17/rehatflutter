@@ -119,4 +119,17 @@ void main() {
       'rehat-04', 'rehat-01', 'rehat-02',
     ]);
   });
+
+  test('ikut nomor server; tanpa server lanjut dari nomor terakhir', () async {
+    final c = CupCounter();
+    expect(await c.reserve('a', 2, now: now), 1);
+    expect(await c.reserve('b', 2, serverFirst: 41, now: now), 41);
+    expect(await c.reserve('a', 2, serverFirst: 30, now: now), 30);
+    expect(await c.reserve('c', 1, now: now), 43);
+    expect(
+        OrderModel.fromJson(const {'id': 'x', 'first_item_number': 41})
+            .firstItemNumber,
+        41);
+    expect(OrderModel.fromJson(const {'id': 'x'}).firstItemNumber, isNull);
+  });
 }
