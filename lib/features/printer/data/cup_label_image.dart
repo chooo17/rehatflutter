@@ -78,30 +78,37 @@ Future<Uint8List> renderCupLabel(CupLabel label) async {
   const bodyTop = _marginY + logoHeight + 6;
   final bodyHeight = footTop - 6 - bodyTop;
   // Satu baris selama hurufnya masih besar; nama panjang baru dua baris.
-  var menu = _fit(label.menu, _contentWidth, max: 48, min: 36, weight: 800);
+  var menu = _fit(label.menu, _contentWidth, max: 34, min: 28, weight: 800);
   if (menu.didExceedMaxLines) {
     menu = _fit(label.menu, _contentWidth,
-        max: 42,
-        min: 28,
+        max: 30,
+        min: 26,
         maxLines: 2,
         weight: 800,
         maxHeight: notes.isEmpty ? 100 : 70);
   }
   final options = label.options.isEmpty
       ? null
-      : _fit(label.options, _contentWidth, max: 27, min: 18, weight: 600);
+      : _fit(label.options, _contentWidth, max: 25, min: 18, weight: 600);
 
-  var used = menu.height + (options?.height ?? 0);
+  const optionGap = 4.0;
+  var used =
+      menu.height + (options == null ? 0 : optionGap + options.height);
   TextPainter? note;
-  const notePadX = 10.0, notePadY = 3.0, noteGap = 6.0;
+  const notePadX = 10.0, notePadY = 3.0, noteGap = 10.0;
   if (notes.isNotEmpty) {
-    note = _fit('Catatan: $notes', _contentWidth - notePadX * 2,
-        max: 26,
-        min: 17,
-        maxLines: 3,
-        weight: 700,
-        color: _white,
-        maxHeight: bodyHeight - used - noteGap - notePadY * 2);
+    final text = 'Catatan: $notes';
+    const width = _contentWidth - notePadX * 2;
+    note = _fit(text, width, max: 24, min: 21, weight: 700, color: _white);
+    if (note.didExceedMaxLines) {
+      note = _fit(text, width,
+          max: 22,
+          min: 17,
+          maxLines: 3,
+          weight: 700,
+          color: _white,
+          maxHeight: bodyHeight - used - noteGap - notePadY * 2);
+    }
     used += noteGap + note.height + notePadY * 2;
   }
 
@@ -109,6 +116,7 @@ Future<Uint8List> renderCupLabel(CupLabel label) async {
   menu.paint(canvas, Offset(_marginX, y));
   y += menu.height;
   if (options != null) {
+    y += optionGap;
     options.paint(canvas, Offset(_marginX, y));
     y += options.height;
   }
