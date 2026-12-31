@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:niimbot_print/niimbot_print.dart';
 
 import 'cup_label.dart';
+import 'cup_label_image.dart';
 import 'label_printer_types.dart';
 import 'printer_types.dart';
 
@@ -12,12 +13,12 @@ import 'printer_types.dart';
 class _NiimbotBridge implements LabelPrinterBridge {
   final NiimbotPrint _niimbot = NiimbotPrint();
 
-  /// Stiker 50×30mm, teks rata tengah. Ukuran teks dipilih otomatis (auto-fit)
-  /// dengan hierarki: nama menu terbesar, baris lain sedikit lebih kecil.
   static const _layout = NiimbotLabelLayout(
-    size: NiimbotLabelSize.mm50x30,
-    padding: 2,
-    textSpacing: 0.5,
+    size: NiimbotLabelSize(
+      width: cupLabelWidthMm * 1.0,
+      height: cupLabelHeightMm * 1.0,
+    ),
+    padding: 0,
   );
 
   @override
@@ -77,26 +78,22 @@ class _NiimbotBridge implements LabelPrinterBridge {
 
   @override
   Future<bool> printLabel(CupLabel label) async {
-    final lines = label.lines;
-    final elements = <NiimbotPrintElement>[
-      for (var i = 0; i < lines.length; i++)
-        PrintLabelModel(
-          text: lines[i],
-          // Baris ke-2 = nama menu (terpenting bagi barista) → terbesar & tebal.
-          style: i <= 1 ? NiimbotFontStyle.bold : NiimbotFontStyle.normal,
-          sizing: NiimbotTextSizing.autoFit(
-            minFontSize: 6,
-            maxFontSize: 16,
-            maxLines: i == 1 ? 2 : 1,
-            fontSizeOffset: i == 1 ? 0 : -3,
-          ),
-        ),
-    ];
     final done = Completer<bool>();
     try {
+      final png = await renderCupLabel(label);
       await _niimbot.onStartPrint(
         layout: _layout,
-        elements: elements,
+        elements: [
+          NiimbotImageElement.bytes(
+            bytes: png,
+            frame: const NiimbotRect(
+              x: 0,
+              y: 0,
+              width: cupLabelWidthMm * 1.0,
+              height: cupLabelHeightMm * 1.0,
+            ),
+          ),
+        ],
         onResult: (ok, _) {
           if (!done.isCompleted) done.complete(ok);
         },

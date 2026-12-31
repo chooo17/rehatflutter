@@ -11,7 +11,7 @@ import 'printer_controller.dart';
 final labelPrinterBridgeProvider =
     Provider<LabelPrinterBridge>((ref) => createLabelPrinterBridge());
 
-/// Printer LABEL (Niimbot B3S): stiker 50×30mm, satu per cup.
+/// Printer LABEL (Niimbot B3S): stiker 55×40mm, satu per cup.
 ///
 /// Berdiri sendiri, terpisah dari printer struk ([PrinterController]) — kasir
 /// bisa memakai keduanya sekaligus, salah satunya, atau tidak sama sekali.
@@ -150,13 +150,14 @@ class LabelPrinterController extends Notifier<PrinterState> {
         return false;
       }
       final ok = await _bridge.printLabel(const CupLabel(
-        queue: 'A-1',
+        queue: 'RHT-1',
         orderType: 'Dine-in',
         menu: 'Tes Printer Label',
         options: 'Reguler · Dingin · Gula 50%',
         customer: 'Rehat',
         index: 1,
         total: 1,
+        notes: 'es sedikit',
       ));
       state = state.copyWith(busy: false, connected: true);
       return ok;

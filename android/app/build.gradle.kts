@@ -10,7 +10,9 @@ plugins {
 
 android {
     namespace = "com.rehat.rehat_app"
-    compileSdk = flutter.compileSdkVersion
+    // niimbot_print & permission_handler mensyaratkan minimal 37. Ini hanya API
+    // saat kompilasi; perilaku di HP tetap ditentukan targetSdk.
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
