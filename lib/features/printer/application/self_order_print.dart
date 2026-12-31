@@ -120,7 +120,9 @@ class SelfOrderPrint {
       if (needReceipt &&
           (skip ||
               !hasReceipt ||
-              await _print('r${o.id}', _ref.read(printerControllerProvider),
+              await _print(
+                  'r${o.id}',
+                  () => _ref.read(printerControllerProvider).connected,
                   () => receipt.autoPrintOnce(order)))) {
         _markDone(_receiptDone!, o.id);
         await _saveLog();
@@ -128,7 +130,9 @@ class SelfOrderPrint {
       if (needLabel &&
           (skip ||
               !hasLabel ||
-              await _print('l${o.id}', _ref.read(labelPrinterControllerProvider),
+              await _print(
+                  'l${o.id}',
+                  () => _ref.read(labelPrinterControllerProvider).connected,
                   () => label.autoPrintOnce(order)))) {
         _markDone(_labelDone!, o.id);
         await _saveLog();
@@ -139,8 +143,8 @@ class SelfOrderPrint {
   /// `true` bila pesanan ini tak perlu dicoba lagi di printer tsb. Printer yang
   /// belum tersambung tidak dihitung sebagai percobaan.
   Future<bool> _print(
-      String key, PrinterState printer, Future<bool> Function() print) async {
-    if (!printer.connected) return false;
+      String key, bool Function() connected, Future<bool> Function() print) async {
+    if (!connected()) return false;
     final before = _attempts[key];
     final now = DateTime.now();
     if (before != null &&
@@ -151,6 +155,7 @@ class SelfOrderPrint {
       _attempts.remove(key);
       return true;
     }
+    if (!connected()) return false; // ternyata printernya mati
     final count = (before?.count ?? 0) + 1;
     _attempts[key] = (count: count, last: now);
     return count >= selfOrderMaxAttempts;
@@ -160,7 +165,9 @@ class SelfOrderPrint {
   /// printer yang mati memakan waktu belasan detik.
   Future<void> _reconnect(
       PrinterController? receipt, LabelPrinterController? label) async {
-    await receipt?.refreshConnection();
+    // Status printer struk tidak dicek ulang di sini: pengecekannya mengirim
+    // karakter ke printer (lihat printer_bridge_mobile.dart). Bila ternyata
+    // putus, ketahuan & disambungkan saat hendak mencetak.
     await label?.refreshConnection();
     final receiptOff =
         receipt != null && !_ref.read(printerControllerProvider).connected;

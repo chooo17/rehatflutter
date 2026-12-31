@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_text_styles.dart';
 import '../../core/utils/formatters.dart';
+import '../../features/auth/application/auth_controller.dart';
 import '../../features/order/data/order_repository.dart';
 import '../../features/printer/application/auto_print.dart';
 import 'neu.dart';
@@ -173,23 +174,18 @@ class _DynamicQrisSheet extends ConsumerWidget {
   final String qrData;
   final int amount;
 
-  /// Auto-cetak struk + stiker cup saat lunas — hanya di perangkat kasir yang
-  /// printer-nya tersambung (dedupe di controller). Diam bila bukan admin /
-  /// tanpa printer.
-  Future<void> _autoPrint(WidgetRef ref) async {
-    if (!anyPrinterConnected(ref)) return;
-    try {
-      final order =
-          await ref.read(orderRepositoryProvider).fetchDetailAdmin(orderId);
-      await autoPrintPaidOrder(ref, order);
-    } catch (_) {}
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Begitu status berubah jadi lunas → cetak struk otomatis.
-    ref.listen(orderStatusPollProvider(orderId), (prev, next) {
-      if (next.valueOrNull?.isPaid ?? false) _autoPrint(ref);
+    // Begitu lunas → cetak struk + stiker otomatis, hanya di HP kasir.
+    ref.listen(orderStatusPollProvider(orderId), (prev, next) async {
+      if (!(next.valueOrNull?.isPaid ?? false) || !ref.read(isAdminProvider)) {
+        return;
+      }
+      final messenger = ScaffoldMessenger.of(context);
+      final problem = await ref.read(autoPrinterProvider).printPaid(orderId);
+      if (problem != null && messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(problem)));
+      }
     });
     final status = ref.watch(orderStatusPollProvider(orderId)).valueOrNull;
     final paid = status?.isPaid ?? false;

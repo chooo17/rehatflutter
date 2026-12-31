@@ -38,13 +38,18 @@ class _MobileBridge implements PrinterBridge {
   @override
   Future<bool> connect(String address) async {
     try {
-      return await PrintBluetoothThermal.connect(macPrinterAddress: address);
+      // Batas waktu: sebagian HP menggantung saat printernya mati, dan status
+      // "sibuk" akan menahan semua cetakan berikutnya.
+      return await PrintBluetoothThermal.connect(macPrinterAddress: address)
+          .timeout(const Duration(seconds: 20), onTimeout: () => false);
     } catch (_) {
       return false;
     }
   }
 
   @override
+  // JANGAN dipanggil berkala: plugin mengeceknya dengan MENGIRIM satu spasi ke
+  // printer, jadi lama-lama kertas ikut maju.
   Future<bool> connected() async {
     try {
       return await PrintBluetoothThermal.connectionStatus;

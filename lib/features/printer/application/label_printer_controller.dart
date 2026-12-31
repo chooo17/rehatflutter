@@ -117,25 +117,33 @@ class LabelPrinterController extends Notifier<PrinterState> {
   }
 
   final Set<String> _autoPrinted = {};
-  final Set<String> _autoPrinting = {};
+  final Map<String, Future<bool>> _autoPrinting = {};
 
-  /// Auto-cetak stiker SEKALI per pesanan (dedupe), HANYA bila printer label
-  /// sedang tersambung. Dipanggil begitu pesanan terdeteksi lunas.
+  /// Auto-cetak stiker SEKALI per pesanan (dedupe). Printer tersimpan yang
+  /// putus disambungkan dulu. Dipanggil begitu pesanan terdeteksi lunas.
   /// `true` = stiker pesanan ini sudah tercetak (sekarang atau sebelumnya).
-  Future<bool> autoPrintOnce(OrderModel order) async {
-    if (!_bridge.supported) return false;
-    if (_autoPrinted.contains(order.id)) return true;
-    // Tandai SEBELUM await apa pun: pemicu lunas bisa datang dua kali (polling
-    // + aksi kasir) selagi stiker masih dicetak. Bila gagal total, tanda
-    // dicabut agar pesanan ini bisa dicoba lagi.
-    if (!_autoPrinting.add(order.id)) return false;
+  Future<bool> autoPrintOnce(OrderModel order) {
+    if (!_bridge.supported) return Future.value(false);
+    if (_autoPrinted.contains(order.id)) return Future.value(true);
+    // Pemicu lunas bisa datang dua kali (polling + aksi kasir) selagi masih
+    // mencetak: yang kedua ikut menunggu hasil yang pertama.
+    return _autoPrinting[order.id] ??= _autoPrint(order);
+  }
+
+  Future<bool> _autoPrint(OrderModel order) async {
     try {
-      if (!await _bridge.connected()) return false;
       // Printer mungkin sedang mencetak pesanan lain (kasir & self order bisa
-      // lunas berbarengan) — tunggu giliran, jangan dilewati.
-      while (state.busy) {
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-      }
+      // lunas berbarengan) atau menyambung — tunggu giliran, jangan dilewati.
+      do {
+        while (state.busy) {
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        }
+        if (!await _bridge.connected() && !await reconnectSaved()) {
+          if (state.busy) continue; // printer keburu dipakai yang lain
+          state = state.copyWith(connected: false);
+          return false;
+        }
+      } while (state.busy);
       return await printOrder(order) > 0;
     } finally {
       _autoPrinting.remove(order.id);

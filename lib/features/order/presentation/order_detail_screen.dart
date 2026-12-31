@@ -372,6 +372,9 @@ class _AdminStatusControlsState extends ConsumerState<_AdminStatusControls> {
       {PaymentMethod? paymentMethod}) async {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
+    // Diambil sebelum await: panel ini bisa dibangun ulang saat data disegarkan.
+    final printer = ref.read(autoPrinterProvider);
+    final orderId = widget.order.id;
     try {
       await ref
           .read(orderRepositoryProvider)
@@ -386,12 +389,13 @@ class _AdminStatusControlsState extends ConsumerState<_AdminStatusControls> {
       }
       // Baru ditandai LUNAS → auto-cetak struk (ambil data terbaru + antrian).
       if (status == OrderStatus.paid) {
-        try {
-          final fresh = await ref
-              .read(orderRepositoryProvider)
-              .fetchDetailAdmin(widget.order.id);
-          await autoPrintPaidOrder(ref, fresh);
-        } catch (_) {}
+        unawaited(printer.printPaid(orderId).then((problem) {
+          if (problem == null || !messenger.mounted) return;
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+                content: Text(problem), duration: const Duration(seconds: 8)));
+        }));
       }
       messenger
         ..hideCurrentSnackBar()

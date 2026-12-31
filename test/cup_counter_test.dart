@@ -1,8 +1,29 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rehat_app/features/printer/application/cup_counter.dart';
-import 'package:rehat_app/features/printer/data/cup_label.dart';
+import 'package:rehat_app/features/printer/application/label_printer_controller.dart';
+import 'package:rehat_app/features/printer/data/label_printer_bridge.dart';
 import 'package:rehat_app/shared/models/order_model.dart';
+
+class _Label implements LabelPrinterBridge {
+  final numbers = <String>[];
+  @override
+  bool get supported => true;
+  @override
+  Future<bool> connected() async => true;
+  @override
+  Future<bool> connect(BtPrinter p) async => true;
+  @override
+  Future<void> disconnect() async {}
+  @override
+  Future<List<BtPrinter>> scan() async => const [];
+  @override
+  Future<bool> printLabel(CupLabel label) async {
+    numbers.add(label.number);
+    return true;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -68,5 +89,34 @@ void main() {
         firstNumber: 9);
     expect(labels.map((l) => l.number), ['rehat-09', 'rehat-10']);
     expect(labels.map((l) => l.queue), ['RHT-3', 'RHT-3']);
+  });
+
+  test('lewat printer: pesanan berbeda berlanjut, juga setelah app ditutup',
+      () async {
+    final bridge = _Label();
+    OrderModel order(String id, int cups) => OrderModel(
+        id: id,
+        queueNumber: 'RHT-1',
+        total: 0,
+        status: OrderStatus.preparing,
+        createdAt: now,
+        items: [OrderItemModel(name: 'Kopi', quantity: cups, price: 1)]);
+    Future<void> session(List<OrderModel> orders) async {
+      final c = ProviderContainer(
+          overrides: [labelPrinterBridgeProvider.overrideWithValue(bridge)]);
+      final ctrl = c.read(labelPrinterControllerProvider.notifier);
+      await ctrl.printTest();
+      for (final o in orders) {
+        await ctrl.printOrder(o);
+      }
+      c.dispose();
+    }
+
+    await session([order('a', 2), order('b', 1)]);
+    await session([order('c', 1), order('a', 2)]); // a = cetak ulang
+    expect(bridge.numbers.where((n) => n != 'rehat-00'), [
+      'rehat-01', 'rehat-02', 'rehat-03', //
+      'rehat-04', 'rehat-01', 'rehat-02',
+    ]);
   });
 }
