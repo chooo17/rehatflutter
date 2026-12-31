@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,8 +9,10 @@ import '../../../core/utils/formatters.dart';
 /// Penghitung stiker cup ("rehat-01", "rehat-02", …), naik satu tiap cup dan
 /// mulai lagi dari 1 setiap hari (WIB). Terpisah dari nomor antrian pesanan.
 ///
-/// Disimpan di HP kasir yang memegang printer label. Nomor pesanan yang sama
-/// diingat selama hari itu, jadi mencetak ulang tidak menggeser hitungan.
+/// Nomornya mengikuti item keberapa hari ini menurut SERVER
+/// (`OrderModel.firstItemNumber`), jadi pesanan yang tak dicetak ikut
+/// terhitung. Bila server tak mengirimnya, HP ini melanjutkan dari nomor
+/// terakhir yang diketahuinya; pesanan yang sama tetap mendapat nomor sama.
 class CupCounter {
   static const _key = 'cup_counter_v1';
 
@@ -19,7 +22,8 @@ class CupCounter {
   bool _loaded = false;
 
   /// Nomor pertama untuk [cups] stiker milik pesanan [orderId].
-  Future<int> reserve(String orderId, int cups, {DateTime? now}) async {
+  Future<int> reserve(String orderId, int cups,
+      {int? serverFirst, DateTime? now}) async {
     if (!_loaded) await _load();
     final day = Formatters.toWib(now ?? DateTime.now())
         .toIso8601String()
@@ -30,9 +34,11 @@ class CupCounter {
       _orders = {};
     }
     final before = _orders[orderId];
-    if (before != null && before[1] == cups) return before[0];
-    final first = _last + 1;
-    _last += cups;
+    if (serverFirst == null && before != null && before[1] == cups) {
+      return before[0];
+    }
+    final first = serverFirst ?? _last + 1;
+    _last = max(_last, first + cups - 1);
     _orders[orderId] = [first, cups];
     try {
       await appSecureStorage.write(

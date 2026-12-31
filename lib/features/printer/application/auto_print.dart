@@ -1,36 +1,60 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/models/order_model.dart';
+import '../../order/data/order_repository.dart';
 import 'label_printer_controller.dart';
 import 'printer_controller.dart';
 
-/// Ada printer (struk ATAU label) yang sedang tersambung di perangkat ini.
-bool anyPrinterConnected(WidgetRef ref) =>
-    ref.read(printerControllerProvider).connected ||
-    ref.read(labelPrinterControllerProvider).connected;
-
-/// Ada dukungan printer di platform ini (Android). `false` di web.
-bool anyPrinterSupported(WidgetRef ref) =>
-    ref.read(printerControllerProvider).supported ||
-    ref.read(labelPrinterControllerProvider).supported;
-
-/// Auto-cetak saat pesanan lunas: struk 58mm lalu stiker cup Niimbot. Masing-
-/// masing hanya jalan bila printernya tersambung & belum pernah mencetak
-/// pesanan ini (dedupe per controller).
+/// Auto-cetak pesanan yang baru lunas di HP kasir ini.
 ///
-/// Future selesai begitu STRUK selesai. Stiker menyusul di latar (tidak
-/// di-await): satu stiker butuh beberapa detik, dan pesanan 5 cup tidak boleh
-/// menahan layar kasir selama itu. Struk lebih dulu supaya dua koneksi
-/// Bluetooth tidak berebut di saat yang sama.
-Future<void> autoPrintPaidOrder(WidgetRef ref, OrderModel order) async {
-  // Ambil notifier SEBELUM await: widget pemanggil bisa sudah dibuang
-  // (dialog ditutup) saat struk selesai, dan `ref` lalu tak boleh dipakai.
-  final receipt = ref.read(printerControllerProvider.notifier);
-  final label = ref.read(labelPrinterControllerProvider.notifier);
-  try {
-    await receipt.autoPrintOnce(order);
-  } catch (_) {}
-  unawaited(label.autoPrintOnce(order).catchError((Object _) => false));
+/// Provider (bukan fungsi ber-`WidgetRef`) karena layar pemanggil sering sudah
+/// hilang saat detail pesanan selesai diambil — mis. keranjang yang kosong
+/// setelah bayar tunai — dan `ref` milik widget itu tak boleh dipakai lagi.
+/// Ambil objek ini SEBELUM `await` pertama.
+class AutoPrinter {
+  AutoPrinter(this._ref);
+
+  final Ref _ref;
+
+  /// Cetak struk lalu stiker cup, masing-masing sekali per pesanan. Printer
+  /// tersimpan yang putus disambungkan dulu.
+  ///
+  /// Mengembalikan pesan untuk kasir bila ada yang gagal; `null` bila beres
+  /// atau HP ini memang tak memakai printer.
+  Future<String?> printPaid(String orderId) async {
+    final receipt = _ref.read(printerControllerProvider.notifier);
+    final label = _ref.read(labelPrinterControllerProvider.notifier);
+    var hasReceipt = false, hasLabel = false;
+    try {
+      hasReceipt = await receipt.hasSavedPrinter();
+      hasLabel = await label.hasSavedPrinter();
+    } catch (_) {}
+    if (!hasReceipt && !hasLabel) return null;
+
+    final OrderModel order;
+    try {
+      order = await _ref.read(orderRepositoryProvider).fetchDetailAdmin(orderId);
+    } catch (_) {
+      return 'Belum tercetak: data pesanan gagal diambil. '
+          'Cetak dari detail pesanan.';
+    }
+    // Struk lebih dulu supaya dua koneksi Bluetooth tidak berebut.
+    final failed = [
+      if (hasReceipt && !await _try(() => receipt.autoPrintOnce(order))) 'Nota',
+      if (hasLabel && !await _try(() => label.autoPrintOnce(order))) 'Label',
+    ];
+    if (failed.isEmpty) return null;
+    return '${failed.join(' & ')} belum tercetak. Cek printernya, lalu cetak '
+        'dari detail pesanan.';
+  }
+
+  Future<bool> _try(Future<bool> Function() print) async {
+    try {
+      return await print();
+    } catch (_) {
+      return false;
+    }
+  }
 }
+
+final autoPrinterProvider = Provider<AutoPrinter>((ref) => AutoPrinter(ref));

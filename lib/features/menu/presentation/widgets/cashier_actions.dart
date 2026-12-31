@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +11,6 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/models/order_model.dart';
 import '../../../../shared/widgets/neu.dart';
 import '../../../order/application/checkout_controller.dart';
-import '../../../order/data/order_repository.dart';
 import '../../../printer/application/auto_print.dart';
 import '../../application/cart_controller.dart';
 import '../../application/cashier_controller.dart';
@@ -39,7 +40,10 @@ class _CashierActionsState extends ConsumerState<CashierActions> {
     final items = ref.read(cartControllerProvider);
     final submitting = ref.read(cashierControllerProvider).isSubmitting;
     if (items.isEmpty || submitting) return;
+    // Diambil sebelum await: di HP, panel ini hilang begitu keranjang kosong.
     final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final printer = ref.read(autoPrinterProvider);
     // Nama pelanggan WAJIB — dipakai di struk, notifikasi, & pengumuman grup.
     if (_nameController.text.trim().length < 2) {
       setState(() => _nameError = 'Nama pelanggan wajib diisi');
@@ -76,23 +80,22 @@ class _CashierActionsState extends ConsumerState<CashierActions> {
     } else {
       // Tunai / Saldo (lunas) → auto-cetak struk bila printer siap.
       final paid = mode == CashierPayMode.cash || mode == CashierPayMode.balance;
-      if (paid) await _autoPrint(result.orderId);
-      await _showResult(result, paid: paid);
+      if (paid) {
+        // Tidak di-await: kasir tak perlu menunggu printer selesai.
+        unawaited(printer.printPaid(result.orderId).then((problem) {
+          if (problem == null || !messenger.mounted) return;
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+                content: Text(problem), duration: const Duration(seconds: 8)));
+        }));
+      }
+      await _showResult(navigator.context, result, paid: paid);
     }
   }
 
-  /// Auto-cetak struk (best-effort). Ambil detail pesanan lalu cetak; diam
-  /// bila printer belum siap (admin bisa cetak manual dari detail pesanan).
-  Future<void> _autoPrint(String orderId) async {
-    if (!anyPrinterSupported(ref)) return;
-    try {
-      final order =
-          await ref.read(orderRepositoryProvider).fetchDetailAdmin(orderId);
-      await autoPrintPaidOrder(ref, order);
-    } catch (_) {}
-  }
-
-  Future<void> _showResult(CheckoutResult r, {required bool paid}) async {
+  Future<void> _showResult(BuildContext context, CheckoutResult r,
+      {required bool paid}) async {
     await showDialog<void>(
       context: context,
       builder: (dialogCtx) => AlertDialog(

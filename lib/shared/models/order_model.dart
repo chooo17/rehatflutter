@@ -213,6 +213,7 @@ class OrderModel {
     this.courierPhone,
     this.isSelfOrder = false,
     this.paidAt,
+    this.firstItemNumber,
   });
 
   final String id;
@@ -273,6 +274,10 @@ class OrderModel {
   /// Waktu pembayaran diterima (endpoint detail). null bila belum dibayar.
   final DateTime? paidAt;
 
+  /// Item pertama pesanan ini adalah item keberapa hari ini, dihitung server
+  /// dari semua pesanan terbayar (detail admin). null bila tak dikirim.
+  final int? firstItemNumber;
+
   bool get isDelivery => orderType == OrderType.delivery;
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
@@ -314,6 +319,7 @@ class OrderModel {
       courierPhone: (json['courier_phone'] ?? courier['phone'])?.toString(),
       isSelfOrder: json['source'] == 'app',
       paidAt: DateTime.tryParse((json['paid_at'] ?? '').toString()),
+      firstItemNumber: int.tryParse('${json['first_item_number']}'),
     );
   }
 
