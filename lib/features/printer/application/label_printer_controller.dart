@@ -5,6 +5,7 @@ import '../../../core/storage/secure_storage.dart';
 import '../../../core/utils/app_lifecycle.dart';
 import '../../../shared/models/order_model.dart';
 import '../data/label_printer_bridge.dart';
+import 'cup_counter.dart';
 import 'printer_controller.dart';
 
 /// Jembatan printer label sebagai provider agar bisa diganti saat pengujian.
@@ -145,8 +146,8 @@ class LabelPrinterController extends Notifier<PrinterState> {
   /// berhasil (0 = gagal total / printer tak tersambung / pesanan kosong).
   Future<int> printOrder(OrderModel order) async {
     if (!_bridge.supported || state.busy) return 0;
-    final labels = buildCupLabels(order);
-    if (labels.isEmpty) return 0;
+    final cups = buildCupLabels(order).length;
+    if (cups == 0) return 0;
     state = state.copyWith(busy: true);
     var printed = 0;
     try {
@@ -154,6 +155,9 @@ class LabelPrinterController extends Notifier<PrinterState> {
         state = state.copyWith(busy: false, connected: false);
         return 0;
       }
+      final first =
+          await ref.read(cupCounterProvider).reserve(order.id, cups);
+      final labels = buildCupLabels(order, firstNumber: first);
       // Berurutan: SDK Niimbot menolak job baru selama job lain berjalan.
       for (final label in labels) {
         if (!await _bridge.printLabel(label)) break;
@@ -178,7 +182,8 @@ class LabelPrinterController extends Notifier<PrinterState> {
         return false;
       }
       final ok = await _bridge.printLabel(const CupLabel(
-        queue: 'RHT-1',
+        number: 'rehat-00',
+        queue: 'RHT-0',
         orderType: 'Dine-in',
         menu: 'Tes Printer Label',
         options: 'Reguler · Dingin · Gula 50%',

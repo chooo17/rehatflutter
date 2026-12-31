@@ -34,7 +34,7 @@ Future<Uint8List> renderCupLabel(CupLabel label) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..drawColor(_white, BlendMode.src);
 
-  // ── Atas: logo kiri, nomor antrian + tipe pesanan kanan ──
+  // ── Atas: logo kiri, nomor cup + tipe pesanan kanan ──
   const logoHeight = 84.0;
   final logoWidth = logoHeight * logo.width / logo.height;
   canvas.drawImageRect(
@@ -47,10 +47,8 @@ Future<Uint8List> renderCupLabel(CupLabel label) async {
 
   final headWidth = _contentWidth - logoWidth - 14;
   final head = [
-    if (label.queue.isNotEmpty)
-      _fit('#${label.queue}', headWidth, max: 54, min: 24, weight: 800),
-    _fit(label.orderType, headWidth,
-        max: label.queue.isEmpty ? 36 : 26, min: 18, weight: 600),
+    _fit(label.number, headWidth, max: 54, min: 24, weight: 800),
+    _fit(label.orderType, headWidth, max: 26, min: 18, weight: 600),
   ];
   var y = _marginY +
       (logoHeight - head.fold<double>(0, (sum, p) => sum + p.height)) / 2;
@@ -59,9 +57,11 @@ Future<Uint8List> renderCupLabel(CupLabel label) async {
     y += p.height;
   }
 
-  // ── Bawah: nama pelanggan kiri, urutan cup kanan ──
-  final count = _fit('${label.index}/${label.total}', 110,
-      max: 30, min: 20, weight: 800);
+  // ── Bawah: nama pelanggan kiri; antrian pesanan + urutan cup kanan ──
+  final cup = '${label.index}/${label.total}';
+  final count = _fit(
+      label.queue.isEmpty ? cup : '${label.queue} · $cup', 190,
+      max: 26, min: 18, weight: 800);
   final customer = _fit(label.customer, _contentWidth - count.width - 14,
       max: 27, min: 20, weight: 600);
   const footBottom = cupLabelHeight - _marginY;
