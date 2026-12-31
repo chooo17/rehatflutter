@@ -19,7 +19,7 @@ class CupLabel {
   /// Nomor antrian (kosong bila belum dibayar).
   final String queue;
 
-  /// Label tipe pesanan, mis. "Dine-in" / "Bawa Pulang".
+  /// Label tipe pesanan, mis. "Dine-in" / "Self Order · Delivery".
   final String orderType;
   final String menu;
 
@@ -59,7 +59,9 @@ List<CupLabel> buildCupLabels(OrderModel order) {
       if (labels.length >= total) return labels;
       labels.add(CupLabel(
         queue: order.queueNumber,
-        orderType: order.orderType.label,
+        orderType: order.isSelfOrder
+            ? 'Self Order · ${order.orderType.label}'
+            : order.orderType.label,
         menu: item.name,
         options: item.customizationSummary,
         customer: customer,

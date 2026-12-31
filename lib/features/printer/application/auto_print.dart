@@ -32,5 +32,5 @@ Future<void> autoPrintPaidOrder(WidgetRef ref, OrderModel order) async {
   try {
     await receipt.autoPrintOnce(order);
   } catch (_) {}
-  unawaited(label.autoPrintOnce(order).catchError((Object _) {}));
+  unawaited(label.autoPrintOnce(order).catchError((Object _) => false));
 }

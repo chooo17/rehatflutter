@@ -44,6 +44,8 @@ void main() {
     'tanpa-opsi': _label(
         type: 'Delivery', menu: 'Fudgy Brownies', options: '', customer: 'Sari',
         total: 1),
+    'self-order': _label(
+        queue: 'RHT-128', type: 'Self Order · Bawa Pulang', customer: 'Sari'),
     'tanpa-antrian': _label(queue: '', type: 'Bawa Pulang'),
     'serba-panjang': _label(
       queue: 'RHT-1288',

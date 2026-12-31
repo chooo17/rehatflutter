@@ -95,22 +95,49 @@ class LabelPrinterController extends Notifier<PrinterState> {
     return _bridge.connect(BtPrinter(name ?? '', addr));
   }
 
+  /// Ada printer yang pernah dipilih di perangkat ini.
+  Future<bool> hasSavedPrinter() async =>
+      _bridge.supported &&
+      (state.address ?? await _storage.read(key: _kAddr)) != null;
+
+  /// Sambungkan ulang ke printer tersimpan bila koneksinya putus (mis. aplikasi
+  /// baru dibuka). Diam bila sedang dipakai / belum pernah memilih printer.
+  Future<bool> reconnectSaved() async {
+    if (!_bridge.supported || state.busy) return false;
+    state = state.copyWith(busy: true);
+    var ok = false;
+    try {
+      ok = await _ensureConnected();
+    } catch (_) {
+    } finally {
+      state = state.copyWith(busy: false, connected: ok);
+    }
+    return ok;
+  }
+
   final Set<String> _autoPrinted = {};
+  final Set<String> _autoPrinting = {};
 
   /// Auto-cetak stiker SEKALI per pesanan (dedupe), HANYA bila printer label
   /// sedang tersambung. Dipanggil begitu pesanan terdeteksi lunas.
-  Future<void> autoPrintOnce(OrderModel order) async {
-    // Tandai SEBELUM await apa pun: pencetakan stiker butuh beberapa detik per
-    // stiker, dan pemicu lunas bisa datang dua kali (polling QRIS + aksi
-    // kasir). Panggilan kedua langsung pulang di sini, jadi stiker tak
-    // tercetak ganda. Bila tak satu stiker pun tercetak, tanda dicabut agar
-    // pesanan ini bisa dicoba lagi.
-    if (!_bridge.supported || !_autoPrinted.add(order.id)) return;
-    var ok = false;
+  /// `true` = stiker pesanan ini sudah tercetak (sekarang atau sebelumnya).
+  Future<bool> autoPrintOnce(OrderModel order) async {
+    if (!_bridge.supported) return false;
+    if (_autoPrinted.contains(order.id)) return true;
+    // Tandai SEBELUM await apa pun: pemicu lunas bisa datang dua kali (polling
+    // + aksi kasir) selagi stiker masih dicetak. Bila gagal total, tanda
+    // dicabut agar pesanan ini bisa dicoba lagi.
+    if (!_autoPrinting.add(order.id)) return false;
     try {
-      if (await _bridge.connected()) ok = await printOrder(order) > 0;
+      if (!await _bridge.connected()) return false;
+      // Printer mungkin sedang mencetak pesanan lain (kasir & self order bisa
+      // lunas berbarengan) — tunggu giliran, jangan dilewati.
+      while (state.busy) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      return await printOrder(order) > 0;
     } finally {
-      if (!ok) _autoPrinted.remove(order.id);
+      _autoPrinting.remove(order.id);
     }
   }
 
@@ -132,6 +159,7 @@ class LabelPrinterController extends Notifier<PrinterState> {
         if (!await _bridge.printLabel(label)) break;
         printed++;
       }
+      if (printed > 0) _autoPrinted.add(order.id);
       state = state.copyWith(busy: false, connected: true);
       return printed;
     } catch (_) {
