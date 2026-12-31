@@ -150,13 +150,14 @@ class LabelPrinterController extends Notifier<PrinterState> {
         return false;
       }
       final ok = await _bridge.printLabel(const CupLabel(
-        queue: 'A-1',
+        queue: 'RHT-1',
         orderType: 'Dine-in',
         menu: 'Tes Printer Label',
         options: 'Reguler · Dingin · Gula 50%',
         customer: 'Rehat',
         index: 1,
         total: 1,
+        notes: 'es sedikit',
       ));
       state = state.copyWith(busy: false, connected: true);
       return ok;

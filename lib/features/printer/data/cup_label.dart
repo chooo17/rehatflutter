@@ -13,6 +13,7 @@ class CupLabel {
     required this.customer,
     required this.index,
     required this.total,
+    this.notes = '',
   });
 
   /// Nomor antrian (kosong bila belum dibayar).
@@ -32,13 +33,9 @@ class CupLabel {
   final int index;
   final int total;
 
-  /// Baris teks stiker, dari atas ke bawah. Baris opsi dibuang bila kosong.
-  List<String> get lines => [
-        queue.isEmpty ? orderType : '#$queue · $orderType',
-        menu,
-        if (options.isNotEmpty) options,
-        '$customer · $index/$total',
-      ];
+  /// Catatan pelanggan untuk barista. Milik PESANAN (bukan per item), jadi
+  /// sama di semua cup. Kosong bila tak ada.
+  final String notes;
 }
 
 /// Jumlah stiker maksimum per pesanan — pengaman agar salah input kuantitas
@@ -68,6 +65,7 @@ List<CupLabel> buildCupLabels(OrderModel order) {
         customer: customer,
         index: labels.length + 1,
         total: total,
+        notes: order.notes.trim(),
       ));
     }
   }

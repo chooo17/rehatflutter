@@ -12,6 +12,7 @@ OrderModel _order({
   String name = 'Budi',
   String? table,
   OrderType type = OrderType.takeaway,
+  String notes = '',
   List<OrderItemModel> items = const [],
 }) =>
     OrderModel(
@@ -23,6 +24,7 @@ OrderModel _order({
       customerName: name,
       tableNumber: table,
       orderType: type,
+      notes: notes,
       items: items,
     );
 
@@ -84,26 +86,18 @@ void main() {
       expect(labels.first.options, 'Reguler · Dingin · Gula 50%');
     });
 
-    test('isi baris stiker: antrian+tipe, menu, opsi, nama+urutan', () {
+    test('antrian, tipe, opsi & nama terisi dari pesanan', () {
       final label = buildCupLabels(_order(items: const [_kopiSusu])).first;
-      expect(label.lines, [
-        '#A-7 · Bawa Pulang',
-        'Kopi Susu',
-        'Reguler · Dingin · Gula 50%',
-        'Budi · 1/2',
-      ]);
+      expect(label.queue, 'A-7');
+      expect(label.orderType, 'Bawa Pulang');
+      expect(label.customer, 'Budi');
+      expect(label.notes, isEmpty);
     });
 
-    test('item tanpa opsi tidak menyisakan baris kosong', () {
-      final label = buildCupLabels(_order(items: const [_americano])).first;
-      expect(label.lines, hasLength(3));
-      expect(label.lines, isNot(contains('')));
-    });
-
-    test('belum ada antrian → baris pertama hanya tipe pesanan', () {
-      final label =
-          buildCupLabels(_order(queue: '', items: const [_americano])).first;
-      expect(label.lines.first, 'Bawa Pulang');
+    test('catatan pesanan ikut di SEMUA cup', () {
+      final labels = buildCupLabels(_order(
+          notes: ' es sedikit ', items: const [_kopiSusu, _americano]));
+      expect(labels.map((l) => l.notes), everyElement('es sedikit'));
     });
 
     test('nomor meja ikut di nama; nama kosong → "Pelanggan"', () {

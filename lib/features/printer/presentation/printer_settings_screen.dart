@@ -257,8 +257,8 @@ class _PrinterSettingsScreenState
                     style: AppTextStyles.titleMedium),
                 const SizedBox(height: 6),
                 Text(
-                    'Stiker 50×30mm, satu per cup: no. antrian, menu, opsi, '
-                    'nama. Tercetak otomatis saat pesanan lunas.',
+                    'Stiker 50×30mm, satu per cup: logo, no. antrian, menu, '
+                    'opsi, catatan, nama. Tercetak otomatis saat pesanan lunas.',
                     style: AppTextStyles.caption
                         .copyWith(color: AppColors.textSecondary)),
                 const SizedBox(height: 10),
