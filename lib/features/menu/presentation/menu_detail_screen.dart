@@ -63,10 +63,19 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
     final o = widget.item.options;
     // Ukuran dihilangkan (produk hanya 1 ukuran) → tak dikirim ke pesanan.
     _size = null;
+    // Kasir: tak ada yang terpilih di awal. Opsi yang tidak disentuh tidak
+    // ikut tercetak di stiker, jadi barista hanya membaca permintaan nyata.
+    if (_isCashier) return;
     _temperature = o.temperatures.isNotEmpty ? o.temperatures.first : null;
     _sugarLevel =
         o.sugarLevels.isNotEmpty ? _defaultSugar(o.sugarLevels) : null;
   }
+
+  bool get _isCashier => ref.read(isAdminProvider);
+
+  /// Kasir bisa membatalkan pilihan dengan mengetuk opsi yang sama lagi.
+  T? _pick<T>(T? current, T tapped) =>
+      _isCashier && current == tapped ? null : tapped;
 
   int _defaultSugar(List<int> levels) =>
       levels.contains(100) ? 100 : levels.first;
@@ -141,7 +150,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             values: o.temperatures,
             selected: _temperature,
             labelOf: CustomizationLabels.temperature,
-            onTap: (v) => setState(() => _temperature = v),
+            onTap: (v) => setState(() => _temperature = _pick(_temperature, v)),
           ),
         ],
         // Gula ------------------------------------------------
@@ -153,7 +162,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             values: o.sugarLevels,
             selected: _sugarLevel,
             labelOf: (v) => v == 0 ? 'Tanpa gula' : '$v%',
-            onTap: (v) => setState(() => _sugarLevel = v),
+            onTap: (v) => setState(() => _sugarLevel = _pick(_sugarLevel, v)),
           ),
         ],
         const SizedBox(height: 24),
