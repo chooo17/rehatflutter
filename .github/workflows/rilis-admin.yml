@@ -1,0 +1,78 @@
+name: Rilis Aplikasi Kasir
+
+# Satu tombol: build APK admin dengan kunci rilis → terbitkan → HP kasir
+# menawarkan pembaruan. Actions → "Rilis Aplikasi Kasir" → Run workflow.
+#
+# Secret yang HARUS diisi (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64   : isi file rehat-release.jks dalam base64
+#   ANDROID_KEYSTORE_PASSWORD : storePassword dari key.properties
+#   REHAT_ADMIN_API_KEY       : sama dengan ADMIN_API_KEY di Variables Railway
+on:
+  workflow_dispatch:
+    inputs:
+      catatan:
+        description: 'Apa yang baru? (tampil di HP kasir)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rilis-admin
+
+jobs:
+  rilis:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Siapkan kunci rilis
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          API_KEY: ${{ secrets.REHAT_ADMIN_API_KEY }}
+        run: |
+          : "${KEYSTORE:?Secret ANDROID_KEYSTORE_BASE64 belum diisi}"
+          : "${PASSWORD:?Secret ANDROID_KEYSTORE_PASSWORD belum diisi}"
+          : "${API_KEY:?Secret REHAT_ADMIN_API_KEY belum diisi}"
+          printf '%s' "$KEYSTORE" | base64 -d > android/rehat-release.jks
+          printf 'storeFile=rehat-release.jks\nstorePassword=%s\nkeyAlias=rehat\nkeyPassword=%s\n' \
+            "$PASSWORD" "$PASSWORD" > android/key.properties
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # APK dibuat dengan 3.47.x (lihat CLAUDE.md); web tetap 3.44.4.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # +101 agar selalu di atas APK yang dibuat manual (build number 1 dan 101).
+      - name: Build APK admin
+        env:
+          FLUTTER_BIN: flutter
+        run: |
+          N=$((101 + GITHUB_RUN_NUMBER))
+          bash scripts/build_admin_apk.sh --build-number="$N" --build-name="1.0.$N"
+
+      - name: Terbitkan
+        env:
+          REHAT_ADMIN_API_KEY: ${{ secrets.REHAT_ADMIN_API_KEY }}
+          RELEASE_NOTES: ${{ inputs.catatan }}
+        run: bash scripts/publish_admin_apk.sh
+
+      # Repo publik: jangan unggah APK sebagai artifact. Simbol tidak rahasia
+      # dan dibutuhkan untuk membaca stack trace Crashlytics.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simbol-admin-${{ github.run_number }}
+          path: build/symbols/admin
+          retention-days: 90

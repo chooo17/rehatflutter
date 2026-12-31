@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // Firebase (google-services) — harus sebelum plugin Flutter.
@@ -6,6 +8,13 @@ plugins {
     id("com.google.firebase.crashlytics")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Kunci rilis tetap (android/key.properties, TIDAK di-commit). Tanpa file ini APK
+// admin ditandatangani kunci debug: bisa dipasang manual, tetapi Android menolak
+// memakainya sebagai pembaruan aplikasi yang sudah terpasang.
+val releaseKey = Properties().apply {
+    rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -32,10 +41,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (!releaseKey.isEmpty) {
+            create("rehat") {
+                storeFile = rootProject.file(releaseKey.getProperty("storeFile"))
+                storePassword = releaseKey.getProperty("storePassword")
+                keyAlias = releaseKey.getProperty("keyAlias")
+                keyPassword = releaseKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Default debug; flavor admin memakai kunci rilis (lihat androidComponents).
             signingConfig = signingConfigs.getByName("debug")
             // R8: buang kode & resource tak terpakai + obfuscate → APK lebih kecil.
             isMinifyEnabled = true
@@ -57,6 +76,17 @@ android {
         }
         create("admin") {
             dimension = "audience"
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release").withFlavor("audience" to "admin")) { variant ->
+        // Native lib dikompres: APK jauh lebih kecil untuk diunduh kasir & muat di
+        // batas 50 MB per file Supabase Storage.
+        variant.packaging.jniLibs.useLegacyPackaging.set(true)
+        if (!releaseKey.isEmpty) {
+            variant.signingConfig.setConfig(android.signingConfigs.getByName("rehat"))
         }
     }
 }

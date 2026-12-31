@@ -9,6 +9,8 @@ import '../../../core/router/route_names.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../shared/widgets/neu.dart';
+import '../../app_update/data/app_update_service.dart';
+import '../../app_update/presentation/app_update_prompt.dart';
 import '../../auth/application/auth_controller.dart';
 
 /// Profil pengguna & pengaturan.
@@ -112,6 +114,9 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => context.pushNamed(RouteNames.adminBanners)),
             _tile(Icons.print_rounded, 'Printer & Struk',
                 onTap: () => context.pushNamed(RouteNames.printerSettings)),
+            if (AppUpdateService.isAvailable)
+              _tile(Icons.system_update_rounded, 'Pembaruan Aplikasi',
+                  onTap: () => checkAppUpdate(context, ref)),
           ],
         ];
         final settings = <Widget>[
