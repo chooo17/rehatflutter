@@ -140,6 +140,7 @@ class OrderItemModel {
     this.size,
     this.sugarLevel,
     this.temperature,
+    this.printsLabel = true,
   });
 
   /// Id menu (untuk menulis ulasan). Backend: `menu_item_id`.
@@ -153,6 +154,10 @@ class OrderItemModel {
   final String? size;
   final int? sugarLevel;
   final String? temperature;
+
+  /// Dicetak di printer label? Daftar menu yang dikecualikan ada di server
+  /// (`print_label`, hanya di detail pesanan).
+  final bool printsLabel;
 
   int get subtotal => price * quantity;
 
@@ -174,6 +179,7 @@ class OrderItemModel {
       size: c['size']?.toString(),
       sugarLevel: c['sugar_level'] is num ? (c['sugar_level'] as num).toInt() : null,
       temperature: c['temperature']?.toString(),
+      printsLabel: json['print_label'] != false,
     );
   }
 
