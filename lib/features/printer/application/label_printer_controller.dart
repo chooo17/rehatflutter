@@ -125,6 +125,8 @@ class LabelPrinterController extends Notifier<PrinterState> {
   Future<bool> autoPrintOnce(OrderModel order) {
     if (!_bridge.supported) return Future.value(false);
     if (_autoPrinted.contains(order.id)) return Future.value(true);
+    // Hanya berisi menu tanpa stiker (snack, air mineral, …): sudah beres.
+    if (buildCupLabels(order).isEmpty) return Future.value(true);
     // Pemicu lunas bisa datang dua kali (polling + aksi kasir) selagi masih
     // mencetak: yang kedua ikut menunggu hasil yang pertama.
     return _autoPrinting[order.id] ??= _autoPrint(order);

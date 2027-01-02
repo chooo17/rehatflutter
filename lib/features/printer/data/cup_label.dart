@@ -52,9 +52,11 @@ const int maxCupLabelsPerOrder = 30;
 String cupNumber(int n) => 'rehat-${n.toString().padLeft(2, '0')}';
 
 /// Pecah pesanan menjadi stiker per cup (urut sesuai item pesanan).
+/// Item yang dikecualikan server (`printsLabel` false) dilewati.
 /// Dibatasi [maxCupLabelsPerOrder]. [firstNumber] = nomor cup stiker pertama.
 List<CupLabel> buildCupLabels(OrderModel order, {int firstNumber = 1}) {
-  final cups = order.items.fold<int>(
+  final items = order.items.where((i) => i.printsLabel);
+  final cups = items.fold<int>(
       0, (sum, i) => sum + (i.quantity > 0 ? i.quantity : 0));
   final total = cups > maxCupLabelsPerOrder ? maxCupLabelsPerOrder : cups;
   var customer = order.customerName.trim().isEmpty
@@ -63,7 +65,7 @@ List<CupLabel> buildCupLabels(OrderModel order, {int firstNumber = 1}) {
   if (order.tableNumber != null) customer = '$customer (Meja ${order.tableNumber})';
 
   final labels = <CupLabel>[];
-  for (final item in order.items) {
+  for (final item in items) {
     for (var q = 0; q < item.quantity; q++) {
       if (labels.length >= total) return labels;
       labels.add(CupLabel(

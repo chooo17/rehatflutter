@@ -111,6 +111,18 @@ void main() {
       expect(buildCupLabels(_order()), isEmpty);
     });
 
+    test('menu yang dikecualikan server tidak mendapat stiker', () {
+      OrderItemModel item(String name, bool? label) => OrderItemModel.fromJson(
+          {'name': name, 'quantity': 1, 'print_label': label});
+      final labels = buildCupLabels(_order(items: [
+        item('Dimsum Goreng', false),
+        item('Latte', true),
+        item('Taro', null), // server lama: tetap dicetak
+      ]));
+      expect(labels.map((l) => l.menu), ['Latte', 'Taro']);
+      expect(labels.last.total, 2);
+    });
+
     test('dibatasi maksimum per pesanan (salah input qty tak habiskan rol)',
         () {
       final labels = buildCupLabels(_order(items: const [
@@ -183,6 +195,17 @@ void main() {
     test('auto-cetak diam bila printer label tak tersambung', () async {
       build(connected: false);
       await ctrl().autoPrintOnce(_order(items: const [_americano]));
+      expect(bridge.printed, isEmpty);
+    });
+
+    test('pesanan tanpa menu berstiker dianggap beres, printer mati sekalipun',
+        () async {
+      build(connected: false);
+      final ok = await ctrl().autoPrintOnce(_order(items: const [
+        OrderItemModel(
+            name: 'Air Mineral', quantity: 1, price: 1, printsLabel: false),
+      ]));
+      expect(ok, isTrue);
       expect(bridge.printed, isEmpty);
     });
 

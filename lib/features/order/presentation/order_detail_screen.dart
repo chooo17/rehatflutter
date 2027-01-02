@@ -540,7 +540,7 @@ class _AdminStatusControlsState extends ConsumerState<_AdminStatusControls> {
     if (!mounted) return;
     final String msg;
     if (cups == 0) {
-      msg = 'Pesanan ini tak punya item untuk dicetak.';
+      msg = 'Menu di pesanan ini tidak memakai label.';
     } else if (printed == cups) {
       msg = '$printed stiker dicetak.';
     } else if (printed > 0) {
